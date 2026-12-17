@@ -129,7 +129,7 @@ dialog form{display:block;padding:22px}
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;margin-bottom:14px}
 .dgrid .w,.dgrid .w2{grid-column:1/-1}
 @media(max-width:600px){.dgrid{grid-template-columns:minmax(0,1fr)}.hero .stats{grid-template-columns:minmax(0,1fr)}}
-#printArea{display:none}fieldset.ms{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;margin:0}fieldset.ms legend{color:var(--mut);font-size:14px;padding:0 4px}@media print{.app,.toast,dialog,#login{display:none!important}#printArea{display:block!important;background:#fff;color:#000;padding:24px;font:15px/1.6 Arial,sans-serif}}</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+#printArea{display:none}fieldset.ms{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;margin:0}fieldset.ms legend{color:var(--mut);font-size:14px;padding:0 4px}@media print{@page{size:A4;margin:12mm}.app,.toast,dialog,#login{display:none!important}#printArea{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff;color:#000;padding:24px;font:15px/1.6 Arial,sans-serif}}</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="app">
@@ -339,7 +339,7 @@ promos:{label:'מבצעים',sub:'מבצעים שאפשר לצרף להצעת מ
  empty:'אין מבצעים. לחצי על "מבצע חדש" כדי להוסיף.'},
 
 quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה שנבחרה, עם מחירים, מבצעים ותוקף. לחצי על "הדפסה" כדי לשמור כ-PDF או להדפיס.',addLabel:'הצעה חדשה',
- fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text',dl:['סמינר בקליק']},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מחיר מנוי חודשי (₪)',t:'number'},{k:'yearly',l:'מחיר מנוי שנתי (₪)',t:'number'},{k:'plan',l:'המנוי שנבחר',t:'select',o:[['monthly','חודשי'],['yearly','שנתי']]},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
+ fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text',dl:['סמינר בקליק']},{k:'setup',l:'הקמה (₪ לפני מע"מ)',t:'number'},{k:'monthly',l:'מחיר מנוי חודשי (₪ לפני מע"מ)',t:'number'},{k:'yearly',l:'מחיר מנוי שנתי (₪ לפני מע"מ)',t:'number'},{k:'plan',l:'המנוי שנבחר',t:'select',o:[['monthly','חודשי'],['yearly','שנתי']]},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
  defaults:()=>({date:today(),validUntil:addDays(today(),14),promos:[],plan:'monthly'}),
  search:['client','contact','software'],
  filters:[['all','הכול',()=>1],['valid','בתוקף',r=>!late(r.validUntil),'ord'],['expired','פגה',r=>late(r.validUntil),'dec']],
@@ -412,23 +412,36 @@ $('list').addEventListener('click',e=>{
   const p=e.target.closest('.pr');if(p){printQuote(p.closest('tr').dataset.id);return}
   const b=e.target.closest('.ed');if(b)openDlg(cur,b.closest('tr').dataset.id);
 });
+const VAT=0.18,MCPLOGO='logo.webp';
 function printQuote(id){
   const q=data.quotes.find(x=>x.id===id);if(!q)return;
   const ps=(q.promos||[]).map(pid=>data.promos.find(p=>p.id===pid)).filter(Boolean);
+  const br=SW.find(b=>String(q.software||'').includes(b.match)),ac=br?br.color:'#0a1428';
+  const pl=qPlan(q),setup=Number(q.setup)||0,sub=pl[0],net=setup+sub,vat=Math.round(net*VAT*100)/100,gross=net+vat;
   const sw=esc(q.software)||'התוכנה';
-  const pl=qPlan(q),total=(Number(q.setup)||0)+pl[0];
+  const num='MCP-'+String(q.id||'').replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase();
+  const m2=n=>'₪'+(Number(n)||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
   const biz=[BIZ.name,BIZ.phone,BIZ.email,BIZ.id?'ח.פ / עוסק: '+BIZ.id:''].filter(Boolean).map(esc).join(' · ');
-  const br=SW.find(b=>String(q.software||'').includes(b.match)),ac=br?br.color:'#000';
-  $('printArea').innerHTML=`${br?`<img src="${br.logo}" alt="" style="width:200px;display:block;margin-bottom:8px">`:''}<h1 style="color:${ac}">הצעת מחיר</h1>
-  <p>תאריך: ${fmtD(q.date)} · תוקף ההצעה: ${fmtD(q.validUntil)}</p>
-  <p><b>לכבוד:</b> ${esc(q.client)}${q.contact?' · '+esc(q.contact):''}</p>
-  <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">פריט</th><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">מחיר</th></tr>
-  <tr><td style="padding:6px">${sw} – הקמה חד-פעמית</td><td style="padding:6px">${money(q.setup)}</td></tr>
-  <tr><td style="padding:6px">${sw} – מנוי ${pl[1]}</td><td style="padding:6px">${money(pl[0])}</td></tr></table>
-  ${ps.length?`<h2>מבצעים</h2><ul>${ps.map(p=>`<li><b>${esc(p.name)}</b>${p.details?' – '+esc(p.details):''}</li>`).join('')}</ul>`:''}
-  <p style="color:${ac}"><b>סה"כ להקמה ומנוי ${q.plan==='yearly'?'שנה ראשונה':'חודש ראשון'}:</b> ${money(total)}</p>
-  ${q.notes?`<p>${esc(q.notes)}</p>`:''}
-  ${biz?`<p style="margin-top:32px;border-top:1px solid #000;padding-top:8px">${biz}</p>`:''}`;
+  const td='padding:10px 12px;border-bottom:1px solid #e5e7eb';
+  const row=(t,note,p)=>`<tr><td style="${td}">${t}${note?`<div style="font-size:12px;color:#6b7280">${note}</div>`:''}</td><td style="${td};text-align:end;white-space:nowrap">${p}</td></tr>`;
+  const logos=h=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:16px">${br?`<img src="${br.logo}" alt="" style="height:${h}px;display:block">`:`<b style="font-size:22px;color:${ac}">${sw}</b>`}<div style="background:#0a1428;border-radius:10px;padding:6px 10px"><img src="${MCPLOGO}" alt="MCP" style="height:${Math.round(h*0.85)}px;display:block"></div></div>`;
+  $('printArea').innerHTML=`<div style="padding-bottom:14px;border-bottom:4px solid ${ac}">${logos(64)}</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:22px 0 14px">
+    <div><div style="font-size:34px;font-weight:800;color:${ac};line-height:1.1">הצעת מחיר</div><div style="color:#6b7280">${sw}</div></div>
+    <div style="text-align:end;font-size:14px;line-height:1.7"><div>מס' הצעה: <b>${num}</b></div><div>תאריך: ${fmtD(q.date)}</div><div>בתוקף עד: <b>${fmtD(q.validUntil)}</b></div></div></div>
+  <div style="background:#f3f4f6;border-radius:10px;padding:12px 16px;margin-bottom:18px"><div style="color:#6b7280;font-size:13px">לכבוד</div><div style="font-size:19px;font-weight:700">${esc(q.client)}</div>${q.contact?`<div>${esc(q.contact)}</div>`:''}</div>
+  <table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="background:${ac};color:#fff"><th style="text-align:start;padding:10px 12px">פירוט</th><th style="text-align:end;padding:10px 12px">מחיר לפני מע"מ</th></tr></thead><tbody>
+    ${row(`${sw} – הקמה חד-פעמית`,'',m2(setup))}
+    ${row(`${sw} – מנוי ${pl[1]}`,pl[1]==='שנתי'?'לשנה':'לחודש',m2(sub))}
+  </tbody></table>
+  <div style="display:flex;justify-content:flex-end;margin-top:14px"><table style="min-width:60%;border-collapse:collapse;font-size:15px">
+    <tr><td style="padding:6px 12px">סה"כ לפני מע"מ</td><td style="padding:6px 12px;text-align:end">${m2(net)}</td></tr>
+    <tr><td style="padding:6px 12px">מע"מ (${Math.round(VAT*100)}%)</td><td style="padding:6px 12px;text-align:end">${m2(vat)}</td></tr>
+    <tr style="background:${ac};color:#fff;font-size:18px;font-weight:800"><td style="padding:10px 12px">סה"כ כולל מע"מ</td><td style="padding:10px 12px;text-align:end">${m2(gross)}</td></tr></table></div>
+  ${ps.length?`<div style="margin-top:20px;border:2px dashed ${ac};border-radius:10px;padding:12px 16px"><div style="font-weight:800;color:${ac};margin-bottom:4px">מבצעים והטבות</div><ul style="margin:0;padding-inline-start:20px">${ps.map(p=>`<li><b>${esc(p.name)}</b>${p.details?' – '+esc(p.details):''}</li>`).join('')}</ul></div>`:''}
+  ${q.notes?`<div style="margin-top:16px"><b>הערות:</b> ${esc(q.notes)}</div>`:''}
+  <div style="margin-top:26px;padding-top:10px;border-top:1px solid #d1d5db;font-size:13px;color:#4b5563">ההצעה בתוקף עד ${fmtD(q.validUntil)}. המחירים לפני מע"מ, והמע"מ מחושב לפי החוק.${biz?'<br>'+biz:''}</div>
+  <div style="margin-top:14px">${logos(36)}</div>`;
   window.print();
 }
 $('list').addEventListener('change',async e=>{
