@@ -165,7 +165,6 @@ dialog form{display:block;padding:22px}
 </section>
 
 <section id="v-mod" hidden>
-  <div class="mLogo" id="mLogo"></div>
   <h1 id="mTitle"></h1>
   <p class="sub" id="mSub"></p>
   <div class="stats" id="mStats"></div>
@@ -365,13 +364,12 @@ const data={seminars:[],clients:[],demo:[],tasks:[],payments:[],promos:[],quotes
 const st=c=>fst[c]||(fst[c]={f:'all',q:''});
 const ROUTES=Object.keys(M);
 let cur='home',db=null,ed=null,pending=null,me='';
-const BRAND='<img class="brand lt" src="seminar-click-light.svg" alt="סמינר בקליק"><img class="brand dk" src="seminar-click-dark.svg" alt="">';
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function renderNav(){for(const k of ROUTES){const e=document.querySelector(`small[data-c="${k}"]`);if(e)e.textContent=loaded[k]?data[k].length:'…'}}
 function renderHome(){
   $('heroStats').innerHTML=[[data.seminars.length,'סמינרים במעקב'],[data.tasks.filter(r=>!r.done).length,'משימות פתוחות'],[money(sumBy(data.clients,r=>r.status==='active','monthly')),'הכנסה חודשית']].map(([v,t])=>`<div class="stat"><b>${v}</b><span>${t}</span></div>`).join('');
-  $('homeCards').innerHTML=ROUTES.map(k=>{const m=M[k];return `<a class="mod${k==='seminars'?' live':''}" href="#${k}">${k==='seminars'?BRAND:''}<h3>${m.label}</h3><p>${m.sub}</p><span class="pill">${loaded[k]?m.home(data[k]):'טוען…'}</span></a>`}).join('');
+  $('homeCards').innerHTML=ROUTES.map(k=>{const m=M[k];return `<a class="mod${k==='seminars'?' live':''}" href="#${k}"><h3>${m.label}</h3><p>${m.sub}</p><span class="pill">${loaded[k]?m.home(data[k]):'טוען…'}</span></a>`}).join('');
 }
 function route(){
   const h=location.hash.slice(1);cur=ROUTES.includes(h)?h:'home';
@@ -383,7 +381,6 @@ addEventListener('hashchange',route);
 
 function renderMod(){
   const m=M[cur],s=st(cur),rs=data[cur];
-  $('mLogo').innerHTML=cur==='seminars'?BRAND:'';
   $('mailBtn').hidden=!m.fields.some(f=>f.k==='email');
   $('mTitle').textContent=m.label;$('mSub').textContent=m.sub;$('addBtn').textContent='+ '+m.addLabel;$('q').value=s.q;
   if(!loaded[cur]){$('mStats').innerHTML='';$('mFilters').innerHTML='';$('list').innerHTML='';$('msg').textContent='טוען נתונים…';return}
