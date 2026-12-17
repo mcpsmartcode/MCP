@@ -21,7 +21,7 @@ service cloud.firestore {
 
     match /{col}/{id} {
       allow read, write: if isAllowed()
-        && col in ['seminars', 'clients', 'demo', 'tasks', 'payments'];
+        && col in ['seminars', 'clients', 'demo', 'tasks', 'payments', 'promos', 'quotes'];
     }
   }
 }

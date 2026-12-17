@@ -129,7 +129,7 @@ dialog form{display:block;padding:22px}
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;margin-bottom:14px}
 .dgrid .w,.dgrid .w2{grid-column:1/-1}
 @media(max-width:600px){.dgrid{grid-template-columns:minmax(0,1fr)}.hero .stats{grid-template-columns:minmax(0,1fr)}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+#printArea{display:none}fieldset.ms{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;margin:0}fieldset.ms legend{color:var(--mut);font-size:14px;padding:0 4px}@media print{.app,.toast,dialog,#login{display:none!important}#printArea{display:block!important;background:#fff;color:#000;padding:24px;font:15px/1.6 Arial,sans-serif}}</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="app">
@@ -144,6 +144,8 @@ dialog form{display:block;padding:22px}
     <a href="#demo" data-v="demo">משתמשי דמו <small data-c="demo">0</small></a>
     <a href="#tasks" data-v="tasks">משימות ותזכורות <small data-c="tasks">0</small></a>
     <a href="#payments" data-v="payments">הכנסות <small data-c="payments">0</small></a>
+    <a href="#quotes" data-v="quotes">הצעות מחיר <small data-c="quotes">0</small></a>
+    <a href="#promos" data-v="promos">מבצעים <small data-c="promos">0</small></a>
   </nav>
   <div class="who" id="who" hidden><span id="whoMail"></span><button type="button" id="logoutBtn">התנתקות</button></div>
 </aside>
@@ -208,6 +210,7 @@ dialog form{display:block;padding:22px}
     </div>
   </form>
 </dialog>
+<div id="printArea"></div>
 <div class="toast" id="toast"></div>
 <div id="login" hidden>
   <div class="box">
@@ -317,9 +320,46 @@ payments:{label:'הכנסות',sub:'תשלומים מסמינרים: הקמה, �
   {h:'סטטוס',f:r=>r.status==='paid'?badge('שולם','ok'):badge('ממתין','dec')},
   {h:'הערות',f:r=>`<span class="note">${esc(r.notes)}</span>`}],
  sort:(a,b)=>(b.date||'').localeCompare(a.date||''),
- empty:'אין תשלומים רשומים.'}
+ empty:'אין תשלומים רשומים.'},
+
+promos:{label:'מבצעים',sub:'מבצעים שאפשר לצרף להצעת מחיר: מתנות בונוס ללקוחות הראשונים, הנחות לזמן מוגבל ועוד. מבצע מופיע בהצעה רק אם הוא פעיל, בתוקף ולא חרג מהמגבלה.',addLabel:'מבצע חדש',
+ fields:[{k:'name',l:'שם המבצע',t:'text',req:1,w:1},{k:'type',l:'סוג',t:'select',o:[['bonus','מתנת בונוס ללקוחות הראשונים'],['discount','הנחה לזמן מוגבל'],['gift','מתנה בכל הצעה'],['bundle','מבצע לחבילה'],['referral','הטבה להפניה'],['custom','אחר']]},{k:'value',l:'ערך (אחוז הנחה, סכום, או תיאור קצר)',t:'text'},{k:'details',l:'מה יופיע בהצעה',t:'text',w:1},{k:'validUntil',l:'בתוקף עד',t:'date'},{k:'limit',l:'מגבלה (מספר הצעות, 0 = ללא)',t:'number'},{k:'active',l:'פעיל',t:'bool'},{k:'notes',l:'הערות פנימיות',t:'textarea',w:1}],
+ defaults:()=>({type:'bonus',active:true,limit:0}),
+ search:['name','details','value','notes'],
+ filters:[['all','הכול',()=>1],['live','פעילים',r=>r.active&&!late(r.validUntil)&&(!r.limit||promoUse(r)<r.limit),'ord'],['off','כבויים או פגי תוקף',r=>!r.active||late(r.validUntil),'dec']],
+ stats:rs=>[[rs.length,'מבצעים'],[rs.filter(r=>r.active&&!late(r.validUntil)).length,'פעילים כעת'],[data.quotes.length,'הצעות שנכתבו']],
+ home:rs=>`${rs.filter(r=>r.active&&!late(r.validUntil)).length} פעילים`,
+ cols:[{h:'מבצע',f:r=>`<div class="nm">${esc(r.name)}</div>${badge(PTYPE[r.type]||'')}`},
+  {h:'ערך',f:r=>esc(r.value)},
+  {h:'מה מופיע בהצעה',f:r=>`<span class="note">${esc(r.details)}</span>`},
+  {h:'בתוקף עד',f:r=>`<span class="${late(r.validUntil)?'bad':''}">${fmtD(r.validUntil)}</span>`},
+  {h:'שימושים',f:r=>`${promoUse(r)}${r.limit?' מתוך '+r.limit:''}`},
+  {h:'פעיל',k:'active',c:1}],
+ sort:byName,
+ empty:'אין מבצעים. לחצי על "מבצע חדש" כדי להוסיף.'},
+
+quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה שנבחרה, עם מחירים, מבצעים ותוקף. לחצי על "הדפסה" כדי לשמור כ-PDF או להדפיס.',addLabel:'הצעה חדשה',
+ fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text'},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מנוי חודשי (₪)',t:'number'},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
+ defaults:()=>({date:today(),validUntil:addDays(today(),14),promos:[]}),
+ search:['client','contact','software'],
+ filters:[['all','הכול',()=>1],['valid','בתוקף',r=>!late(r.validUntil),'ord'],['expired','פגה',r=>late(r.validUntil),'dec']],
+ stats:rs=>[[rs.length,'הצעות'],[rs.filter(r=>!late(r.validUntil)).length,'בתוקף'],[money(rs.filter(r=>!late(r.validUntil)).reduce((a,r)=>a+(Number(r.setup)||0)+(Number(r.monthly)||0),0)),'שווי הצעות בתוקף']],
+ home:rs=>`${rs.filter(r=>!late(r.validUntil)).length} בתוקף`,
+ cols:[{h:'לקוח',f:r=>`<div class="nm">${esc(r.client)}</div>${r.contact?`<span class="d">${esc(r.contact)}</span>`:''}`},
+  {h:'תוכנה',f:r=>esc(r.software)},
+  {h:'הקמה',f:r=>r.setup?money(r.setup):''},
+  {h:'חודשי',f:r=>r.monthly?money(r.monthly):''},
+  {h:'מבצעים',f:r=>(r.promos||[]).map(id=>{const p=data.promos.find(x=>x.id===id);return p?`<span class="st">${esc(p.name)}</span>`:''}).join(' ')},
+  {h:'תוקף',f:r=>`<span class="${late(r.validUntil)?'bad':''}">${fmtD(r.validUntil)}</span>`},
+  {h:'הדפסה',f:r=>'<button type="button" class="btn pr">הדפסה</button>'}],
+ sort:(a,b)=>(b.date||'').localeCompare(a.date||''),
+ empty:'אין הצעות מחיר עדיין. לחצי על "הצעה חדשה".'}
 };
-const data={seminars:[],clients:[],demo:[],tasks:[],payments:[]},loaded={},fst={};
+const PTYPE={bonus:'מתנת בונוס',discount:'הנחה',gift:'מתנה',bundle:'לחבילה',referral:'הפניה',custom:'אחר'};
+const BIZ={name:'',phone:'',email:'',id:''};
+const promoUse=p=>data.quotes.filter(q=>(q.promos||[]).includes(p.id)).length;
+const activePromos=()=>data.promos.filter(p=>p.active&&!late(p.validUntil)&&(!p.limit||promoUse(p)<p.limit)).map(p=>[p.id,p.name+(p.value?' ('+p.value+')':'')]);
+const data={seminars:[],clients:[],demo:[],tasks:[],payments:[],promos:[],quotes:[]},loaded={},fst={};
 const st=c=>fst[c]||(fst[c]={f:'all',q:''});
 const ROUTES=Object.keys(M);
 let cur='home',db=null,ed=null,pending=null,me='';
@@ -366,7 +406,28 @@ function renderList(){
 
 $('mFilters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;st(cur).f=b.dataset.f;renderMod()});
 $('q').addEventListener('input',e=>{st(cur).q=e.target.value;renderList()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.ed');if(b)openDlg(cur,b.closest('tr').dataset.id)});
+$('list').addEventListener('click',e=>{
+  const p=e.target.closest('.pr');if(p){printQuote(p.closest('tr').dataset.id);return}
+  const b=e.target.closest('.ed');if(b)openDlg(cur,b.closest('tr').dataset.id);
+});
+function printQuote(id){
+  const q=data.quotes.find(x=>x.id===id);if(!q)return;
+  const ps=(q.promos||[]).map(pid=>data.promos.find(p=>p.id===pid)).filter(Boolean);
+  const sw=esc(q.software)||'התוכנה';
+  const total=(Number(q.setup)||0)+(Number(q.monthly)||0);
+  const biz=[BIZ.name,BIZ.phone,BIZ.email,BIZ.id?'ח.פ / עוסק: '+BIZ.id:''].filter(Boolean).map(esc).join(' · ');
+  $('printArea').innerHTML=`<h1>הצעת מחיר</h1>
+  <p>תאריך: ${fmtD(q.date)} · תוקף ההצעה: ${fmtD(q.validUntil)}</p>
+  <p><b>לכבוד:</b> ${esc(q.client)}${q.contact?' · '+esc(q.contact):''}</p>
+  <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start;border-bottom:1px solid #000;padding:6px">פריט</th><th style="text-align:start;border-bottom:1px solid #000;padding:6px">מחיר</th></tr>
+  <tr><td style="padding:6px">${sw} – הקמה חד-פעמית</td><td style="padding:6px">${money(q.setup)}</td></tr>
+  <tr><td style="padding:6px">${sw} – מנוי חודשי</td><td style="padding:6px">${money(q.monthly)}</td></tr></table>
+  ${ps.length?`<h2>מבצעים</h2><ul>${ps.map(p=>`<li><b>${esc(p.name)}</b>${p.details?' – '+esc(p.details):''}</li>`).join('')}</ul>`:''}
+  <p><b>סה"כ להקמה ומנוי חודש ראשון:</b> ${money(total)}</p>
+  ${q.notes?`<p>${esc(q.notes)}</p>`:''}
+  ${biz?`<p style="margin-top:32px;border-top:1px solid #000;padding-top:8px">${biz}</p>`:''}`;
+  window.print();
+}
 $('list').addEventListener('change',async e=>{
   const k=e.target.dataset.inline;if(!k)return;
   const r=data[cur].find(x=>x.id===e.target.closest('tr').dataset.id);if(!r)return;
@@ -383,6 +444,7 @@ async function save(col,id,d){
 
 function fieldHtml(f,r){
   const v=r[f.k],id='df-'+f.k,w=f.w?'w':'';
+  if(f.t==='multi'){const opts=typeof f.o==='function'?f.o():f.o;const sel=Array.isArray(v)?v:[];return `<fieldset class="w ms"><legend>${f.l}</legend>${opts.map(([o,t])=>`<label class="chk"><input type="checkbox" name="df-${f.k}" value="${esc(o)}" ${sel.includes(o)?'checked':''}> ${esc(t)}</label>`).join('')||'<span class="msg">אין מבצעים פעילים. אפשר להוסיף במודול מבצעים.</span>'}</fieldset>`}
   if(f.t==='bool')return `<label class="chk w2"><input type="checkbox" id="${id}" ${v?'checked':''}> ${f.l}</label>`;
   if(f.t==='select')return `<label class="${w}">${f.l}<select id="${id}">${f.o.map(([o,t])=>`<option value="${o}" ${v===o?'selected':''}>${t}</option>`).join('')}</select></label>`;
   if(f.t==='textarea')return `<label class="w">${f.l}<textarea id="${id}" rows="3">${esc(v)}</textarea></label>`;
@@ -390,7 +452,7 @@ function fieldHtml(f,r){
 }
 function readForm(m){
   const o={};
-  m.fields.forEach(f=>{const e=$('df-'+f.k);o[f.k]=f.t==='bool'?e.checked:f.t==='number'?(Number(e.value)||0):e.value.trim()});
+  m.fields.forEach(f=>{if(f.t==='multi'){o[f.k]=[...document.querySelectorAll(`input[name="df-${f.k}"]:checked`)].map(x=>x.value);return}const e=$('df-'+f.k);o[f.k]=f.t==='bool'?e.checked:f.t==='number'?(Number(e.value)||0):e.value.trim()});
   return o;
 }
 function openDlg(col,id,vals){
