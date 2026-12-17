@@ -323,7 +323,7 @@ payments:{label:'הכנסות',sub:'תשלומים מסמינרים: הקמה, �
  empty:'אין תשלומים רשומים.'},
 
 promos:{label:'מבצעים',sub:'מבצעים שאפשר לצרף להצעת מחיר: מתנות בונוס ללקוחות הראשונים, הנחות לזמן מוגבל ועוד. מבצע מופיע בהצעה רק אם הוא פעיל, בתוקף ולא חרג מהמגבלה.',addLabel:'מבצע חדש',
- fields:[{k:'name',l:'שם המבצע',t:'text',req:1,w:1},{k:'type',l:'סוג',t:'select',o:[['bonus','מתנת בונוס ללקוחות הראשונים'],['discount','הנחה לזמן מוגבל'],['gift','מתנה בכל הצעה'],['bundle','מבצע לחבילה'],['referral','הטבה להפניה'],['custom','אחר']]},{k:'value',l:'ערך (אחוז הנחה, סכום, או תיאור קצר)',t:'text'},{k:'details',l:'מה יופיע בהצעה',t:'text',w:1},{k:'validUntil',l:'בתוקף עד',t:'date'},{k:'limit',l:'מגבלה (מספר הצעות, 0 = ללא)',t:'number'},{k:'active',l:'פעיל',t:'bool'},{k:'notes',l:'הערות פנימיות',t:'textarea',w:1}],
+ fields:[{k:'name',l:'שם המבצע',t:'text',req:1,w:1},{k:'type',l:'סוג',t:'select',o:[['friend','חבר מביא חבר'],['bonus','מתנת בונוס ללקוחות הראשונים'],['discount','הנחה לזמן מוגבל'],['gift','מתנה בכל הצעה'],['bundle','מבצע לחבילה'],['referral','הטבה להפניה'],['custom','אחר']]},{k:'value',l:'ערך (אחוז הנחה, סכום, או תיאור קצר)',t:'text'},{k:'details',l:'מה יופיע בהצעה',t:'text',w:1},{k:'validUntil',l:'בתוקף עד',t:'date'},{k:'limit',l:'מגבלה (מספר הצעות, 0 = ללא)',t:'number'},{k:'active',l:'פעיל',t:'bool'},{k:'notes',l:'הערות פנימיות',t:'textarea',w:1}],
  defaults:()=>({type:'bonus',active:true,limit:0}),
  search:['name','details','value','notes'],
  filters:[['all','הכול',()=>1],['live','פעילים',r=>r.active&&!late(r.validUntil)&&(!r.limit||promoUse(r)<r.limit),'ord'],['off','כבויים או פגי תוקף',r=>!r.active||late(r.validUntil),'dec']],
@@ -355,7 +355,7 @@ quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה
  sort:(a,b)=>(b.date||'').localeCompare(a.date||''),
  empty:'אין הצעות מחיר עדיין. לחצי על "הצעה חדשה".'}
 };
-const PTYPE={bonus:'מתנת בונוס',discount:'הנחה',gift:'מתנה',bundle:'לחבילה',referral:'הפניה',custom:'אחר'};
+const PTYPE={friend:'חבר מביא חבר',bonus:'מתנת בונוס',discount:'הנחה',gift:'מתנה',bundle:'לחבילה',referral:'הפניה',custom:'אחר'};
 const qPlan=r=>r.plan==='yearly'?[Number(r.yearly)||0,'שנתי']:[Number(r.monthly)||0,'חודשי'];
 const BIZ={name:'',phone:'',email:'',id:''};
 const SW=[{match:'סמינר בקליק',logo:'seminar-click-light.svg',color:'#0d9488'}];
