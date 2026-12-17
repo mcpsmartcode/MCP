@@ -85,6 +85,13 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}aside img{width:90px}.tag,nav .grp{display:none}nav{display:flex;overflow-x:auto;gap:4px;width:100%}nav a{flex:none}.funnel{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}dialog form{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}td.c{text-align:start}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
+#login[hidden]{display:none}
+#login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
+#login img{width:140px}
+#login .err{color:#d64545;font-size:14px;min-height:1.2em}
+.who{margin-top:auto;font-size:12px;color:#9fb6e0;padding:8px;display:grid;gap:6px;word-break:break-all}
+.who button{background:none;border:1px solid #2a3d6a;color:#d6e2f7;border-radius:8px;padding:6px 10px;cursor:pointer}
 .hero .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;position:relative;z-index:1}
 .hero .stat{background:#13234a;border-color:#1d2d55}.hero .stat b{color:#fff}.hero .stat span{color:#b8c8e6}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -125,6 +132,7 @@ dialog form{display:block;padding:22px}
     <a href="#tasks" data-v="tasks">משימות ותזכורות <small data-c="tasks">0</small></a>
     <a href="#payments" data-v="payments">הכנסות <small data-c="payments">0</small></a>
   </nav>
+  <div class="who" id="who" hidden><span id="whoMail"></span><button type="button" id="logoutBtn">התנתקות</button></div>
 </aside>
 <main>
 <section id="v-home">
@@ -169,6 +177,18 @@ dialog form{display:block;padding:22px}
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
+<div id="login" hidden>
+  <div class="box">
+    <img src="logo.webp" alt="MCP">
+    <h2>כניסה למערכת</h2>
+    <button class="btn pri" type="button" id="loginBtn">כניסה עם חשבון Google</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -373,26 +393,40 @@ $('copyBtn').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);toast('הועתק. אפשר להדביק באקסל')}catch{toast('ההעתקה נחסמה בדפדפן')}
 };
 
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({fst,dlg:ed&&$('dlg').open?{col:ed.col,id:ed.id,vals:readForm(M[ed.col])}:null}));
-const start=d=>{d=d||{};if(d.fst)for(const k in d.fst)if(M[k])fst[k]=d.fst[k];if(d.dlg&&M[d.dlg.col])pending=d.dlg};
-hot?.ready?hot.ready(start):start(hot?.data);
-
 route();
-const timer=setTimeout(()=>{if(!db)$('msg').textContent='החיבור לשמירת הנתונים מתעכב. רענני את הדף אם זה נמשך.'},10000);
-(async()=>{
-  try{db=await window.claude?.use?.('db')}catch{db=null}
-  if(!db){clearTimeout(timer);$('msg').textContent='לא ניתן להתחבר לשמירת הנתונים. צריך להיות מחוברת לחשבון Claude.';return}
-  for(const col of ROUTES){
-    db.collection(col).onSnapshot(s=>{
-      clearTimeout(timer);
-      data[col]=s.docs.map(x=>({id:x.id,...x.data()}));loaded[col]=true;
-      renderNav();
-      if(cur==='home')renderHome();else if(cur===col)renderMod();
-      if(pending&&pending.col===col&&!$('dlg').open){const p=pending;pending=null;openDlg(col,p.id,p.vals)}
-    },err=>{clearTimeout(timer);console.error(err);$('msg').textContent='שגיאה בטעינת הנתונים.'});
-  }
-})();
+if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith('PASTE')){
+  $('login').hidden=false;$('loginBtn').hidden=true;
+  $('loginErr').textContent=window.firebase?'חסרות הגדרות Firebase בקובץ firebase-config.js.':'לא ניתן לטעון את Firebase. בדקו את החיבור לאינטרנט.';
+}else{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth=firebase.auth(),store=firebase.firestore();
+  let unsubs=[];
+  const stopListening=()=>{unsubs.forEach(u=>u());unsubs=[];db=null;for(const k of ROUTES){data[k]=[];loaded[k]=false}};
+  $('loginBtn').onclick=async()=>{
+    $('loginErr').textContent='';
+    try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+    catch(e){console.error(e);$('loginErr').textContent='הכניסה נכשלה. נסו שוב.'}
+  };
+  $('logoutBtn').onclick=()=>auth.signOut();
+  auth.onAuthStateChanged(user=>{
+    stopListening();
+    $('login').hidden=!!user;$('who').hidden=!user;
+    if(!user){if($('dlg').open)$('dlg').close();renderNav();route();return}
+    $('whoMail').textContent=user.email||'';
+    db=store;
+    for(const col of ROUTES){
+      unsubs.push(store.collection(col).onSnapshot(s=>{
+        data[col]=s.docs.map(x=>({id:x.id,...x.data()}));loaded[col]=true;
+        renderNav();
+        if(cur==='home')renderHome();else if(cur===col)renderMod();
+      },err=>{
+        console.error(err);
+        if(err.code==='permission-denied'){stopListening();auth.signOut();$('loginErr').textContent='לחשבון '+(user.email||'')+' אין הרשאה למערכת.'}
+        else $('msg').textContent='שגיאה בטעינת הנתונים.';
+      }));
+    }
+  });
+}
 }
 </script>
 </body>

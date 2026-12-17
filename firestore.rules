@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// רק כתובות המייל שברשימה (allowedEmails) יכולות לקרוא ולכתוב.
+// כדי לתת גישה למישהו נוסף: מוסיפים את המייל שלו לרשימה ומריצים
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedEmails() {
+      return [
+        'mcpsmartcode@gmail.com',
+        'cha182350@gmail.com',
+        'mali4569@gmail.com'
+      ];
+    }
+
+    function isAllowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in allowedEmails();
+    }
+
+    match /{col}/{id} {
+      allow read, write: if isAllowed()
+        && col in ['seminars', 'clients', 'demo', 'tasks', 'payments'];
+    }
+  }
+}
