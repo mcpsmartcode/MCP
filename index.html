@@ -144,6 +144,7 @@ dialog form{display:block;padding:22px}
     <div class="stats" id="heroStats"></div>
     <div class="ring"></div>
   </div>
+  <div class="bar"><button class="btn" id="expBtn" type="button">ייצוא גיבוי לקובץ</button><label class="btn">ייבוא גיבוי מקובץ<input type="file" id="impFile" accept="application/json" hidden></label></div>
   <h2>המודולים</h2>
   <div class="mods" id="homeCards"></div>
 </section>
@@ -339,9 +340,10 @@ $('list').addEventListener('change',async e=>{
   if(await save(cur,id,d))toast('עודכן');else e.target.checked=!e.target.checked;
 });
 
+const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
 async function save(col,id,d){
   if(!db){toast('השמירה לא זמינה כרגע');return false}
-  try{d.updatedAt=new Date().toISOString();await db.doc(col+'/'+id).set(d);return true}
+  try{d.updatedAt=new Date().toISOString();await withTimeout(db.collection(col).doc(id).set(d));return true}
   catch(e){console.error(e);toast('השמירה נכשלה, נסי שוב');return false}
 }
 
@@ -375,14 +377,15 @@ $('frm').addEventListener('submit',async e=>{
   const d=readForm(M[col]);
   d.createdAt=old.createdAt||new Date().toISOString();
   $('saveBtn').disabled=true;
-  if(await save(col,id||uid(),d)){ed=null;$('dlg').close();toast('נשמר')}
-  $('saveBtn').disabled=false;
+  try{if(await save(col,id||uid(),d)){ed=null;$('dlg').close();toast('נשמר')}}
+  finally{$('saveBtn').disabled=false}
 });
 $('delBtn').onclick=async()=>{
   if(!ed||!ed.id)return;
   const b=$('delBtn');
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='ללחוץ שוב למחיקה סופית';return}
-  try{await db.doc(ed.col+'/'+ed.id).delete();ed=null;$('dlg').close();toast('נמחק')}
+  if(!db){toast('המחיקה לא זמינה כרגע');return}
+  try{await withTimeout(db.collection(ed.col).doc(ed.id).delete());ed=null;$('dlg').close();toast('נמחק')}
   catch(e){console.error(e);toast('המחיקה נכשלה')}
 };
 
@@ -392,6 +395,30 @@ $('copyBtn').onclick=async()=>{
   const txt=[m.cols.map(c=>c.h),...visible().map(r=>m.cols.map(c=>c.k?(r[c.k]?'כן':''):plain(c.f(r))))].map(a=>a.join('\t')).join('\n');
   try{await navigator.clipboard.writeText(txt);toast('הועתק. אפשר להדביק באקסל')}catch{toast('ההעתקה נחסמה בדפדפן')}
 };
+
+// גיבוי: אותו מבנה קובץ כמו בגרסה הקודמת, {אוסף: {מזהה: רשומה}}, כדי שגיבויים ישנים ייקלטו.
+$('expBtn').onclick=()=>{
+  if(!db||!ROUTES.every(k=>loaded[k])){toast('הנתונים עוד נטענים');return}
+  const out={};for(const k of ROUTES){out[k]={};for(const{id,...d}of data[k])out[k][id]=d}
+  const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download='mcp-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+};
+$('impFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!db){toast('צריך להיות מחוברת כדי לייבא');return}
+  let v;
+  try{v=JSON.parse(await f.text());
+    if(!v||typeof v!=='object'||Array.isArray(v))throw 0;
+    for(const k of ROUTES)if(v[k]!==undefined&&(typeof v[k]!=='object'||Array.isArray(v[k])))throw 0;
+  }catch{toast('הקובץ לא תקין');return}
+  const rows=ROUTES.flatMap(k=>Object.entries(v[k]||{}).filter(([,d])=>d&&typeof d==='object').map(([id,d])=>[k,id,d]));
+  if(!rows.length){toast('אין בקובץ רשומות');return}
+  if(!confirm(`לייבא ${rows.length} רשומות? רשומה עם אותו מזהה תוחלף בזו שבקובץ. שאר הרשומות לא ישתנו.`))return;
+  try{
+    for(let i=0;i<rows.length;i+=400){const b=db.batch();for(const[k,id,d]of rows.slice(i,i+400))b.set(db.collection(k).doc(id),d);await withTimeout(b.commit(),30000)}
+    toast('הגיבוי יובא');
+  }catch(err){console.error(err);toast('הייבוא נכשל')}
+});
 
 route();
 if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith('PASTE')){
@@ -405,7 +432,13 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_
   $('loginBtn').onclick=async()=>{
     $('loginErr').textContent='';
     try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
-    catch(e){console.error(e);$('loginErr').textContent='הכניסה נכשלה. נסו שוב.'}
+    catch(e){console.error(e);
+      const why={'auth/configuration-not-found':'הכניסה עם Google לא הופעלה בפרויקט (Authentication > Sign-in method > Google).',
+        'auth/operation-not-allowed':'הכניסה עם Google לא הופעלה בפרויקט (Authentication > Sign-in method > Google).',
+        'auth/unauthorized-domain':'הכתובת הזו לא מאושרת בפרויקט (Authentication > Settings > Authorized domains).',
+        'auth/popup-blocked':'הדפדפן חסם את חלון הכניסה. אפשרו חלונות קופצים ונסו שוב.',
+        'auth/popup-closed-by-user':'חלון הכניסה נסגר לפני שהכניסה הסתיימה.'}[e.code];
+      $('loginErr').textContent=why||'הכניסה נכשלה. נסו שוב.'}
   };
   $('logoutBtn').onclick=()=>auth.signOut();
   auth.onAuthStateChanged(user=>{
