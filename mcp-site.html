@@ -136,6 +136,8 @@ dialog form{display:block;padding:22px}
     <div class="stats" id="heroStats"></div>
     <div class="ring"></div>
   </div>
+  <div class="bar"><button class="btn" id="expBtn" type="button">ייצוא גיבוי לקובץ</button><label class="btn">ייבוא גיבוי מקובץ<input type="file" id="impFile" accept="application/json" hidden></label></div>
+  <p class="msg">הנתונים נשמרים בדפדפן הזה. כדי להעביר אותם למחשב אחר, לייצא גיבוי ולייבא אותו שם.</p>
   <h2>המודולים</h2>
   <div class="mods" id="homeCards"></div>
 </section>
@@ -271,6 +273,19 @@ const data={seminars:[],clients:[],demo:[],tasks:[],payments:[]},loaded={},fst={
 const st=c=>fst[c]||(fst[c]={f:'all',q:''});
 const ROUTES=Object.keys(M);
 let cur='home',db=null,ed=null,pending=null;
+const LS='mcp-site-v1',SEED={"seminars": {"gur-jerusalem": {"name": "סמינר גור ירושלים", "contact": "גב' דינה כהן (המנהלת)", "phone": "", "email": "", "video": false, "demo": false, "ordered": true, "reason": "", "follow": "", "notes": "לקוח פעיל. סמל מוסד 142075. יש ריפו ייעודי: SeminarBeclickGurJerusalem.", "createdAt": "2026-12-17T12:47:00Z", "updatedAt": "2026-12-17T12:47:00Z"}}, "clients": {"gur-jerusalem": {"name": "סמינר בית יעקב גור ירושלים", "contact": "גב' דינה כהן (המנהלת)", "phone": "", "email": "", "repo": "mcpsmartcode/seminarbeclickgurjerusalem", "version": "", "startDate": "", "monthly": 0, "supportUntil": "", "status": "active", "notes": "לעדכן: מחיר חודשי, תאריך התקנה ותאריך סיום התמיכה עדיין לא הוזנו.", "createdAt": "2026-12-17T12:50:00Z", "updatedAt": "2026-12-17T12:50:00Z"}}};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'null');return v&&typeof v==='object'?v:structuredClone(SEED)}catch{return structuredClone(SEED)}};
+let mem=load();
+const subs={};
+function persist(){try{localStorage.setItem(LS,JSON.stringify(mem))}catch(e){toast('אין מקום לשמירה בדפדפן. כדאי לייצא גיבוי')}}
+function emit(col){const cb=subs[col];if(cb)cb({docs:Object.entries(mem[col]||{}).map(([id,d])=>({id,data:()=>structuredClone(d)}))})}
+const localDb={
+  collection:col=>({onSnapshot(cb,errCb){subs[col]=cb;setTimeout(()=>emit(col),0);return()=>{delete subs[col]}}}),
+  doc:path=>{const[col,id]=path.split('/');return{
+    set:async d=>{mem[col]=mem[col]||{};mem[col][id]=structuredClone(d);persist();emit(col)},
+    delete:async()=>{if(mem[col])delete mem[col][id];persist();emit(col)}}}
+};
+
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function renderNav(){for(const k of ROUTES){const e=document.querySelector(`small[data-c="${k}"]`);if(e)e.textContent=loaded[k]?data[k].length:'…'}}
@@ -321,7 +336,7 @@ $('list').addEventListener('change',async e=>{
 
 async function save(col,id,d){
   if(!db){toast('השמירה לא זמינה כרגע');return false}
-  try{d.updatedAt=new Date().toISOString();await db.doc(col+'/'+id).set(d);return true}
+  try{d.updatedAt=new Date().toISOString();await Promise.race([db.doc(col+'/'+id).set(d),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);return true}
   catch(e){console.error(e);toast('השמירה נכשלה, נסי שוב');return false}
 }
 
@@ -355,8 +370,8 @@ $('frm').addEventListener('submit',async e=>{
   const d=readForm(M[col]);
   d.createdAt=old.createdAt||new Date().toISOString();
   $('saveBtn').disabled=true;
-  if(await save(col,id||uid(),d)){ed=null;$('dlg').close();toast('נשמר')}
-  $('saveBtn').disabled=false;
+  try{if(await save(col,id||uid(),d)){ed=null;$('dlg').close();toast('נשמר')}}
+  finally{$('saveBtn').disabled=false}
 });
 $('delBtn').onclick=async()=>{
   if(!ed||!ed.id)return;
@@ -373,6 +388,18 @@ $('copyBtn').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);toast('הועתק. אפשר להדביק באקסל')}catch{toast('ההעתקה נחסמה בדפדפן')}
 };
 
+
+$('expBtn').onclick=()=>{const b=new Blob([JSON.stringify(mem,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='mcp-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('impFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const v=JSON.parse(await f.text());
+    if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('bad');
+    for(const k of ROUTES) if(v[k]!==undefined&&(typeof v[k]!=='object'||Array.isArray(v[k])))throw new Error('bad');
+    for(const k of ROUTES) if(v[k]!==undefined){mem[k]=v[k]}
+    persist();ROUTES.forEach(emit);toast('הגיבוי יובא')}
+  catch{toast('הקובץ לא תקין')}
+  e.target.value='';
+});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({fst,dlg:ed&&$('dlg').open?{col:ed.col,id:ed.id,vals:readForm(M[ed.col])}:null}));
 const start=d=>{d=d||{};if(d.fst)for(const k in d.fst)if(M[k])fst[k]=d.fst[k];if(d.dlg&&M[d.dlg.col])pending=d.dlg};
@@ -381,8 +408,7 @@ hot?.ready?hot.ready(start):start(hot?.data);
 route();
 const timer=setTimeout(()=>{if(!db)$('msg').textContent='החיבור לשמירת הנתונים מתעכב. רענני את הדף אם זה נמשך.'},10000);
 (async()=>{
-  try{db=await window.claude?.use?.('db')}catch{db=null}
-  if(!db){clearTimeout(timer);$('msg').textContent='לא ניתן להתחבר לשמירת הנתונים. צריך להיות מחוברת לחשבון Claude.';return}
+  db=localDb;clearTimeout(timer);
   for(const col of ROUTES){
     db.collection(col).onSnapshot(s=>{
       clearTimeout(timer);
