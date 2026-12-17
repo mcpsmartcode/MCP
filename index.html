@@ -339,7 +339,7 @@ promos:{label:'מבצעים',sub:'מבצעים שאפשר לצרף להצעת מ
  empty:'אין מבצעים. לחצי על "מבצע חדש" כדי להוסיף.'},
 
 quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה שנבחרה, עם מחירים, מבצעים ותוקף. לחצי על "הדפסה" כדי לשמור כ-PDF או להדפיס.',addLabel:'הצעה חדשה',
- fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text'},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מנוי חודשי (₪)',t:'number'},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
+ fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text',dl:['סמינר בקליק']},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מנוי חודשי (₪)',t:'number'},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
  defaults:()=>({date:today(),validUntil:addDays(today(),14),promos:[]}),
  search:['client','contact','software'],
  filters:[['all','הכול',()=>1],['valid','בתוקף',r=>!late(r.validUntil),'ord'],['expired','פגה',r=>late(r.validUntil),'dec']],
@@ -357,6 +357,7 @@ quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה
 };
 const PTYPE={bonus:'מתנת בונוס',discount:'הנחה',gift:'מתנה',bundle:'לחבילה',referral:'הפניה',custom:'אחר'};
 const BIZ={name:'',phone:'',email:'',id:''};
+const SW=[{match:'סמינר בקליק',logo:'seminar-click-light.svg',color:'#0d9488'}];
 const promoUse=p=>data.quotes.filter(q=>(q.promos||[]).includes(p.id)).length;
 const activePromos=()=>data.promos.filter(p=>p.active&&!late(p.validUntil)&&(!p.limit||promoUse(p)<p.limit)).map(p=>[p.id,p.name+(p.value?' ('+p.value+')':'')]);
 const data={seminars:[],clients:[],demo:[],tasks:[],payments:[],promos:[],quotes:[]},loaded={},fst={};
@@ -416,14 +417,15 @@ function printQuote(id){
   const sw=esc(q.software)||'התוכנה';
   const total=(Number(q.setup)||0)+(Number(q.monthly)||0);
   const biz=[BIZ.name,BIZ.phone,BIZ.email,BIZ.id?'ח.פ / עוסק: '+BIZ.id:''].filter(Boolean).map(esc).join(' · ');
-  $('printArea').innerHTML=`<h1>הצעת מחיר</h1>
+  const br=SW.find(b=>String(q.software||'').includes(b.match)),ac=br?br.color:'#000';
+  $('printArea').innerHTML=`${br?`<img src="${br.logo}" alt="" style="width:200px;display:block;margin-bottom:8px">`:''}<h1 style="color:${ac}">הצעת מחיר</h1>
   <p>תאריך: ${fmtD(q.date)} · תוקף ההצעה: ${fmtD(q.validUntil)}</p>
   <p><b>לכבוד:</b> ${esc(q.client)}${q.contact?' · '+esc(q.contact):''}</p>
-  <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start;border-bottom:1px solid #000;padding:6px">פריט</th><th style="text-align:start;border-bottom:1px solid #000;padding:6px">מחיר</th></tr>
+  <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">פריט</th><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">מחיר</th></tr>
   <tr><td style="padding:6px">${sw} – הקמה חד-פעמית</td><td style="padding:6px">${money(q.setup)}</td></tr>
   <tr><td style="padding:6px">${sw} – מנוי חודשי</td><td style="padding:6px">${money(q.monthly)}</td></tr></table>
   ${ps.length?`<h2>מבצעים</h2><ul>${ps.map(p=>`<li><b>${esc(p.name)}</b>${p.details?' – '+esc(p.details):''}</li>`).join('')}</ul>`:''}
-  <p><b>סה"כ להקמה ומנוי חודש ראשון:</b> ${money(total)}</p>
+  <p style="color:${ac}"><b>סה"כ להקמה ומנוי חודש ראשון:</b> ${money(total)}</p>
   ${q.notes?`<p>${esc(q.notes)}</p>`:''}
   ${biz?`<p style="margin-top:32px;border-top:1px solid #000;padding-top:8px">${biz}</p>`:''}`;
   window.print();
@@ -448,7 +450,7 @@ function fieldHtml(f,r){
   if(f.t==='bool')return `<label class="chk w2"><input type="checkbox" id="${id}" ${v?'checked':''}> ${f.l}</label>`;
   if(f.t==='select')return `<label class="${w}">${f.l}<select id="${id}">${f.o.map(([o,t])=>`<option value="${o}" ${v===o?'selected':''}>${t}</option>`).join('')}</select></label>`;
   if(f.t==='textarea')return `<label class="w">${f.l}<textarea id="${id}" rows="3">${esc(v)}</textarea></label>`;
-  return `<label class="${w}">${f.l}<input id="${id}" type="${f.t}" ${f.req?'required':''} ${f.ltr?'dir="ltr"':''} ${f.t==='number'?'min="0" step="0.01" inputmode="decimal"':''} value="${esc(v)}"></label>`;
+  return `<label class="${w}">${f.l}<input id="${id}" type="${f.t}" ${f.req?'required':''} ${f.ltr?'dir="ltr"':''} ${f.t==='number'?'min="0" step="0.01" inputmode="decimal"':''} value="${esc(v)}" ${f.dl?`list="dl-${f.k}"`:''}>${f.dl?`<datalist id="dl-${f.k}">${f.dl.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}</label>`;
 }
 function readForm(m){
   const o={};
