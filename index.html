@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0f172a);--card:light-dark(#fff,#1e293b);--ink:light-dark(#1e293b,#e2e8f0);--mut:light-dark(#64748b,#94a3b8);--line:light-dark(#e5eaf1,#334155);--navy:#0F2B36;--blue:#0d9488;--blue2:light-dark(#f0fdfa,#134e4a);--ok:light-dark(#0f7a4a,#4ed39a);--okb:light-dark(#e3f6ec,#0f2c20);--no:light-dark(#b3261e,#ff8a80);--nob:light-dark(#fdeceb,#36161a)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070d1a);--card:light-dark(#fff,#0f1a30);--ink:light-dark(#0b1426,#e8eefb);--mut:light-dark(#5a6680,#93a1bd);--line:light-dark(#dfe4ee,#1e2b47);--navy:#0a1428;--blue:#2f7cf6;--blue2:light-dark(#e6efff,#13254a);--ok:light-dark(#0f7a4a,#4ed39a);--okb:light-dark(#e3f6ec,#0f2c20);--no:light-dark(#b3261e,#ff8a80);--nob:light-dark(#fdeceb,#36161a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
@@ -17,22 +17,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
 aside{background:var(--navy);color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
-aside img{width:190px;display:block;margin:0 6px 4px}
-.tag{font-size:13px;color:#a7c4cc;margin:0 8px 18px}
-nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;color:#d3e6ea;text-decoration:none;font-weight:500}
-nav a:hover{background:#17404d}
+aside img{width:150px;display:block;margin:0 6px 4px}
+.tag{font-size:13px;color:#9fb6e0;margin:0 8px 18px}
+nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;color:#d6e2f7;text-decoration:none;font-weight:500}
+nav a:hover{background:#13234a}
 nav a.on{background:var(--blue);color:#fff}
 nav a.soon{opacity:.55}
-nav a small{margin-inline-start:auto;font-size:12px;background:#21505f;padding:1px 8px;border-radius:20px}
-nav .grp{font-size:13px;color:#7fa3ad;margin:14px 12px 4px}
+nav a small{margin-inline-start:auto;font-size:12px;background:#1d2d55;padding:1px 8px;border-radius:20px}
+nav .grp{font-size:13px;color:#7f93ba;margin:14px 12px 4px}
 main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1300px;width:100%}
 h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800}
 h2{font-size:22px;margin:0 0 12px}
 .sub{color:var(--mut);margin:0 0 24px}
 .hero{background:var(--navy);color:#fff;border-radius:18px;padding:clamp(22px,4vw,44px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;margin-bottom:24px;overflow:hidden;position:relative}
-.hero h1{color:#fff}.hero p{color:#b5d0d6;margin:0}
-.hero b{color:#5eead4}
-.ring{position:absolute;inset-inline-start:-80px;bottom:-120px;width:300px;height:300px;border-radius:50%;border:18px solid #0d9488;opacity:.25;filter:blur(2px)}
+.hero h1{color:#fff}.hero p{color:#b8c8e6;margin:0}
+.hero b{color:#6aa4ff}
+.ring{position:absolute;inset-inline-start:-80px;bottom:-120px;width:300px;height:300px;border-radius:50%;border:18px solid #2f7cf6;opacity:.25;filter:blur(2px)}
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .mod{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit;display:block}
 .mod.live{border:2px solid var(--blue)}
@@ -69,7 +69,7 @@ a.ml{color:var(--blue);word-break:break-all}
 .empty{padding:40px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:14px}
 .msg{font-size:14px;color:var(--mut);margin:8px 0}
 dialog{border:0;border-radius:16px;padding:0;width:min(620px,94vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#0F2B36aa}
+dialog::backdrop{background:#0a1428aa}
 dialog form{padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px}
 dialog h2{grid-column:1/-1;margin:0}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
@@ -101,12 +101,12 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
 #login[hidden]{display:none}
 #login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
-#login img{width:200px}
+#login img{width:140px}
 #login .err{color:#d64545;font-size:14px;min-height:1.2em}
-.who{margin-top:auto;font-size:12px;color:#a7c4cc;padding:8px;display:grid;gap:6px;word-break:break-all}
-.who button{background:none;border:1px solid #2a3d6a;color:#d3e6ea;border-radius:8px;padding:6px 10px;cursor:pointer}
+.who{margin-top:auto;font-size:12px;color:#9fb6e0;padding:8px;display:grid;gap:6px;word-break:break-all}
+.who button{background:none;border:1px solid #2a3d6a;color:#d6e2f7;border-radius:8px;padding:6px 10px;cursor:pointer}
 .hero .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;position:relative;z-index:1}
-.hero .stat{background:#17404d;border-color:#21505f}.hero .stat b{color:#fff}.hero .stat span{color:#b5d0d6}
+.hero .stat{background:#13234a;border-color:#1d2d55}.hero .stat b{color:#fff}.hero .stat span{color:#b8c8e6}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .stat b{display:block;font-size:28px;font-weight:800;line-height:1.1}
@@ -134,8 +134,8 @@ dialog form{display:block;padding:22px}
 <body>
 <div class="app">
 <aside>
-  <img src="seminar-click-dark.svg" alt="סמינר בקליק">
-  <div class="tag">מערכת ניהול · MCP</div>
+  <img src="logo.webp" alt="MCP">
+  <div class="tag">לא רק לפתח, לפתור.</div>
   <nav id="nav">
     <a href="#home" data-v="home">ראשי</a>
     <div class="grp">מודולים</div>
@@ -214,7 +214,7 @@ dialog form{display:block;padding:22px}
 <div class="toast" id="toast"></div>
 <div id="login" hidden>
   <div class="box">
-    <img class="brand lt" src="seminar-click-light.svg" alt="סמינר בקליק"><img class="brand dk" src="seminar-click-dark.svg" alt="">
+    <img src="logo.webp" alt="MCP">
     <h2>כניסה למערכת</h2>
     <button class="btn pri" type="button" id="loginBtn">כניסה עם חשבון Google</button>
     <div class="err" id="loginErr"></div>
