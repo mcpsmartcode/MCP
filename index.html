@@ -339,16 +339,16 @@ promos:{label:'מבצעים',sub:'מבצעים שאפשר לצרף להצעת מ
  empty:'אין מבצעים. לחצי על "מבצע חדש" כדי להוסיף.'},
 
 quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה שנבחרה, עם מחירים, מבצעים ותוקף. לחצי על "הדפסה" כדי לשמור כ-PDF או להדפיס.',addLabel:'הצעה חדשה',
- fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text',dl:['סמינר בקליק']},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מנוי חודשי (₪)',t:'number'},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
- defaults:()=>({date:today(),validUntil:addDays(today(),14),promos:[]}),
+ fields:[{k:'client',l:'שם הסמינר / הלקוח',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'software',l:'התוכנה שנבחרה',t:'text',dl:['סמינר בקליק']},{k:'setup',l:'הקמה (₪)',t:'number'},{k:'monthly',l:'מחיר מנוי חודשי (₪)',t:'number'},{k:'yearly',l:'מחיר מנוי שנתי (₪)',t:'number'},{k:'plan',l:'המנוי שנבחר',t:'select',o:[['monthly','חודשי'],['yearly','שנתי']]},{k:'promos',l:'מבצעים שיופיעו בהצעה',t:'multi',o:()=>activePromos(),w:1},{k:'date',l:'תאריך',t:'date'},{k:'validUntil',l:'תוקף ההצעה',t:'date'},{k:'notes',l:'הערות שיופיעו בהצעה',t:'textarea',w:1}],
+ defaults:()=>({date:today(),validUntil:addDays(today(),14),promos:[],plan:'monthly'}),
  search:['client','contact','software'],
  filters:[['all','הכול',()=>1],['valid','בתוקף',r=>!late(r.validUntil),'ord'],['expired','פגה',r=>late(r.validUntil),'dec']],
- stats:rs=>[[rs.length,'הצעות'],[rs.filter(r=>!late(r.validUntil)).length,'בתוקף'],[money(rs.filter(r=>!late(r.validUntil)).reduce((a,r)=>a+(Number(r.setup)||0)+(Number(r.monthly)||0),0)),'שווי הצעות בתוקף']],
+ stats:rs=>[[rs.length,'הצעות'],[rs.filter(r=>!late(r.validUntil)).length,'בתוקף'],[money(rs.filter(r=>!late(r.validUntil)).reduce((a,r)=>a+(Number(r.setup)||0)+qPlan(r)[0],0)),'שווי הצעות בתוקף']],
  home:rs=>`${rs.filter(r=>!late(r.validUntil)).length} בתוקף`,
  cols:[{h:'לקוח',f:r=>`<div class="nm">${esc(r.client)}</div>${r.contact?`<span class="d">${esc(r.contact)}</span>`:''}`},
   {h:'תוכנה',f:r=>esc(r.software)},
   {h:'הקמה',f:r=>r.setup?money(r.setup):''},
-  {h:'חודשי',f:r=>r.monthly?money(r.monthly):''},
+  {h:'מנוי',f:r=>{const[v,t]=qPlan(r);return v?money(v)+' '+t:''}},
   {h:'מבצעים',f:r=>(r.promos||[]).map(id=>{const p=data.promos.find(x=>x.id===id);return p?`<span class="st">${esc(p.name)}</span>`:''}).join(' ')},
   {h:'תוקף',f:r=>`<span class="${late(r.validUntil)?'bad':''}">${fmtD(r.validUntil)}</span>`},
   {h:'הדפסה',f:r=>'<button type="button" class="btn pr">הדפסה</button>'}],
@@ -356,6 +356,7 @@ quotes:{label:'הצעות מחיר',sub:'הצעה ללקוח לפי התוכנה
  empty:'אין הצעות מחיר עדיין. לחצי על "הצעה חדשה".'}
 };
 const PTYPE={bonus:'מתנת בונוס',discount:'הנחה',gift:'מתנה',bundle:'לחבילה',referral:'הפניה',custom:'אחר'};
+const qPlan=r=>r.plan==='yearly'?[Number(r.yearly)||0,'שנתי']:[Number(r.monthly)||0,'חודשי'];
 const BIZ={name:'',phone:'',email:'',id:''};
 const SW=[{match:'סמינר בקליק',logo:'seminar-click-light.svg',color:'#0d9488'}];
 const promoUse=p=>data.quotes.filter(q=>(q.promos||[]).includes(p.id)).length;
@@ -415,7 +416,7 @@ function printQuote(id){
   const q=data.quotes.find(x=>x.id===id);if(!q)return;
   const ps=(q.promos||[]).map(pid=>data.promos.find(p=>p.id===pid)).filter(Boolean);
   const sw=esc(q.software)||'התוכנה';
-  const total=(Number(q.setup)||0)+(Number(q.monthly)||0);
+  const pl=qPlan(q),total=(Number(q.setup)||0)+pl[0];
   const biz=[BIZ.name,BIZ.phone,BIZ.email,BIZ.id?'ח.פ / עוסק: '+BIZ.id:''].filter(Boolean).map(esc).join(' · ');
   const br=SW.find(b=>String(q.software||'').includes(b.match)),ac=br?br.color:'#000';
   $('printArea').innerHTML=`${br?`<img src="${br.logo}" alt="" style="width:200px;display:block;margin-bottom:8px">`:''}<h1 style="color:${ac}">הצעת מחיר</h1>
@@ -423,9 +424,9 @@ function printQuote(id){
   <p><b>לכבוד:</b> ${esc(q.client)}${q.contact?' · '+esc(q.contact):''}</p>
   <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">פריט</th><th style="text-align:start;border-bottom:2px solid ${ac};padding:6px">מחיר</th></tr>
   <tr><td style="padding:6px">${sw} – הקמה חד-פעמית</td><td style="padding:6px">${money(q.setup)}</td></tr>
-  <tr><td style="padding:6px">${sw} – מנוי חודשי</td><td style="padding:6px">${money(q.monthly)}</td></tr></table>
+  <tr><td style="padding:6px">${sw} – מנוי ${pl[1]}</td><td style="padding:6px">${money(pl[0])}</td></tr></table>
   ${ps.length?`<h2>מבצעים</h2><ul>${ps.map(p=>`<li><b>${esc(p.name)}</b>${p.details?' – '+esc(p.details):''}</li>`).join('')}</ul>`:''}
-  <p style="color:${ac}"><b>סה"כ להקמה ומנוי חודש ראשון:</b> ${money(total)}</p>
+  <p style="color:${ac}"><b>סה"כ להקמה ומנוי ${q.plan==='yearly'?'שנה ראשונה':'חודש ראשון'}:</b> ${money(total)}</p>
   ${q.notes?`<p>${esc(q.notes)}</p>`:''}
   ${biz?`<p style="margin-top:32px;border-top:1px solid #000;padding-top:8px">${biz}</p>`:''}`;
   window.print();
