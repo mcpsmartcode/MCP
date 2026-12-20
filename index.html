@@ -122,17 +122,39 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 :root[data-theme=dark] .brand.lt{display:none}:root[data-theme=dark] .brand.dk{display:block}
 .mLogo .brand{width:min(260px,70vw);margin:0 0 10px}
 .mod .brand{width:150px;margin:0 0 10px}
-#mailDlg form{display:grid;gap:12px;padding:22px}
-#mailDlg h2{margin:0}
-#mailDlg label{display:grid;gap:4px;font-weight:500}
-#mailDlg input,#mailDlg textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-#mailDlg .to{max-height:110px;overflow:auto;font-size:13px;color:var(--mut);background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-all}
-#mailDlg .grps{display:flex;flex-wrap:wrap;gap:8px}
-#mailDlg{width:min(720px,96vw)}
-#mailDlg label.chk{display:flex;font-weight:500}
-#mailDlg .mopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#mailPrev{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f4f6fb}
-@media (max-width:560px){#mailDlg .mopts{grid-template-columns:1fr}}
+#mailDlg{width:min(1040px,96vw)}
+#mailDlg form{display:block;padding:0}
+#mailDlg .mh{display:flex;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--line)}
+#mailDlg .mh>div{flex:1;min-width:0}
+#mailDlg h2{margin:0;font-size:20px}
+#mailDlg .mh .msg{margin:4px 0 0}
+#mailDlg .mx{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px;flex:none}
+#mailDlg .mto{margin-top:6px;font-size:14px}
+#mailDlg .mto summary{cursor:pointer;color:var(--blue);width:max-content}
+#mailDlg .to{margin-top:6px;max-height:96px;overflow:auto;font-size:13px;color:var(--mut);background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-all}
+#mailDlg .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;padding:16px 22px}
+#mailDlg .mgrid.solo{grid-template-columns:minmax(0,1fr)}
+#mailDlg .med{display:flex;flex-direction:column;gap:12px}
+#mailDlg .med>label:not(.chk){display:grid;gap:6px;font-weight:600;font-size:14px}
+#mailDlg input,#mailDlg textarea{font-weight:400;font-family:inherit}
+#mailDlg textarea{resize:vertical;min-height:190px;line-height:1.6}
+#mailDlg .mbtn{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#mailDlg .mbtn summary{cursor:pointer;font-weight:600;font-size:14px}
+#mailDlg .mopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#mailDlg .mopts label{display:grid;gap:6px;font-size:14px}
+#mailDlg label.chk{width:max-content}
+#mailDlg .mpv{display:flex;flex-direction:column;gap:6px;min-width:0}
+#mailDlg .cap{font-size:13px;font-weight:600;color:var(--mut)}
+#mailPrev{flex:1;max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f4f6fb}
+#mailDlg .mst{margin:0 22px;min-height:0}
+#mailDlg .mst:empty{display:none}
+#mailDlg .mfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid var(--line);margin-top:12px;position:sticky;bottom:0;background:var(--card);z-index:1}
+#mailDlg .mfoot .sp{flex:1}
+#mailDlg .mfoot .msg{margin:0;font-size:13px}
+#mailDlg .more{padding:0 22px 18px}
+#mailDlg .more summary{cursor:pointer;color:var(--mut);font-size:14px;width:max-content}
+#mailDlg .more .grps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media (max-width:760px){#mailDlg .mgrid{grid-template-columns:minmax(0,1fr)}#mailDlg .mopts{grid-template-columns:1fr}#mailPrev{max-height:340px}}
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
 #login[hidden]{display:none}
 #login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
@@ -233,28 +255,36 @@ dialog form{display:block;padding:22px}
 </dialog>
 <dialog id="mailDlg">
   <form method="dialog" id="mailFrm">
-    <h2>מייל לרשימה</h2>
-    <div class="msg" id="mailInfo"></div>
-    <div class="to" id="mailTo" dir="ltr"></div>
-    <label>נושא<input id="mailSubj" type="text"></label>
-    <label>תוכן<textarea id="mailBody" rows="6" placeholder="אפשר להשאיר שורה ריקה בין פסקאות"></textarea></label>
-    <label class="chk"><input type="checkbox" id="mailFancy" checked> מייל מעוצב עם הלוגו</label>
-    <div id="mailFancyBox">
-      <div class="mopts"><label>טקסט לכפתור במייל (לא חובה)<input id="mailBtnTxt" type="text" placeholder="למשל: לצפייה בהדמיה"></label><label>הקישור של הכפתור<input id="mailBtnUrl" type="url" dir="ltr" placeholder="https://"></label></div>
-      <div class="msg" style="margin:10px 0 6px">תצוגה מקדימה:</div>
-      <div id="mailPrev"></div>
-      <div class="grps" style="margin-top:12px"><button class="btn pri" type="button" id="mailSendDirect">שליחה ישירה מהאתר</button><button class="btn" type="button" id="mailSendTest">שליחת ניסיון אליי</button></div>
-      <div class="msg" id="mailSendInfo" style="margin-top:6px" aria-live="polite"></div>
-      <div class="msg" style="margin-top:8px">שליחה ישירה יוצאת מחשבון ה-Gmail שלך ומופיעה אצלך ב"דואר יוצא". בפעם הראשונה Google יבקש לאשר את ההרשאה לשליחת מייל.<br>אפשר גם דרך Gmail: בלחיצה על "פתיחה ב-Gmail" העיצוב מועתק, וב-Gmail לוחצים בתוך גוף ההודעה ואז Ctrl+V.</div>
+    <div class="mh">
+      <div>
+        <h2>מייל לרשימה</h2>
+        <div class="msg" id="mailInfo"></div>
+        <details class="mto" id="mailToBox"><summary>הצגת הכתובות</summary><div class="to" id="mailTo" dir="ltr"></div></details>
+      </div>
+      <button class="mx" type="button" id="mailClose" aria-label="סגירה">✕</button>
     </div>
-    <div class="msg">כל הנמענים נכנסים לשדה "עותק מוסתר" (BCC), כך שאף אחד לא רואה את הכתובות של האחרים. ההודעה נפתחת לבדיקה ונשלחת רק כשלוחצים "שליחה" ב-Gmail.</div>
-    <div class="grps" id="mailGrps"></div>
-    <div class="acts">
-      <button class="btn" type="button" id="mailCopy">העתקת הכתובות</button>
-      <button class="btn" type="button" id="mailCopyHtml">העתקת המייל המעוצב</button>
+    <div class="mgrid" id="mailGrid">
+      <div class="med">
+        <label>נושא<input id="mailSubj" type="text" placeholder="למשל: הדמיה חדשה למערכת"></label>
+        <label>תוכן<textarea id="mailBody" rows="9" placeholder="שורה ריקה בין פסקאות יוצרת פסקה חדשה"></textarea></label>
+        <details class="mbtn"><summary>הוספת כפתור עם קישור (לא חובה)</summary>
+          <div class="mopts"><label>מה כתוב על הכפתור<input id="mailBtnTxt" type="text" placeholder="למשל: לצפייה בהדמיה"></label><label>לאן הכפתור מוביל<input id="mailBtnUrl" type="url" dir="ltr" placeholder="https://"></label></div>
+        </details>
+        <label class="chk"><input type="checkbox" id="mailFancy" checked> עיצוב עם הלוגו</label>
+      </div>
+      <div class="mpv" id="mailFancyBox"><div class="cap">תצוגה מקדימה</div><div id="mailPrev"></div></div>
+    </div>
+    <div class="msg mst" id="mailSendInfo" aria-live="polite"></div>
+    <div class="mfoot">
+      <button class="btn pri" type="button" id="mailSendDirect">שליחה</button>
+      <button class="btn" type="button" id="mailSendTest">ניסיון אליי</button>
       <span class="sp"></span>
-      <button class="btn" type="button" id="mailClose">סגירה</button>
+      <span class="msg">יוצא מה-Gmail שלך, כל נמען בעותק מוסתר</span>
     </div>
+    <details class="more"><summary>אפשרויות נוספות: שליחה דרך Gmail או העתקה</summary>
+      <div class="grps"><span id="mailGrps" style="display:contents"></span><button class="btn" type="button" id="mailCopy">העתקת הכתובות</button><button class="btn" type="button" id="mailCopyHtml">העתקת המייל המעוצב</button></div>
+      <div class="msg">ב"פתיחה ב-Gmail" העיצוב מועתק אוטומטית. ב-Gmail לוחצים בתוך גוף ההודעה ואז Ctrl+V.</div>
+    </details>
   </form>
 </dialog>
 <dialog id="qDlg" style="width:min(820px,96vw);padding:0;border:0;border-radius:14px"><div style="display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid #ddd;position:sticky;top:0;background:#fff;color:#000"><button class="btn pri" id="qPrint" type="button">הדפסה / שמירה כ-PDF</button><button class="btn" id="qClose" type="button" style="color:#000">סגירה</button></div><div id="qPrev" style="background:#fff;color:#000;padding:24px"></div></dialog>
@@ -695,12 +725,12 @@ $('mailBtn').onclick=()=>{
   const m=M[cur],s=st(cur),f=m.filters.find(x=>x[0]===s.f);
   const where=`${m.label}${s.f!=='all'?' · '+f[1]:''}${s.q.trim()?' · חיפוש: "'+s.q.trim()+'"':''}`;
   $('mailInfo').textContent=mailList.length?`${mailList.length} נמענים מתוך: ${where}.${missing?` ל-${missing} רשומות אין מייל תקין והן לא ייכללו.`:''}`:`אין כתובות מייל ברשימה הנוכחית (${where}).`;
-  $('mailTo').textContent=mailList.join(', ');$('mailTo').hidden=!mailList.length;
+  $('mailTo').textContent=mailList.join(', ');$('mailToBox').hidden=!mailList.length;$('mailToBox').open=false;
   const n=Math.ceil(mailList.length/MAIL_GROUP);
-  $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn pri" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,mailList.length)})`:'פתיחה ב-Gmail'}</button>`).join('');
+  $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,mailList.length)})`:'פתיחה ב-Gmail'}</button>`).join('');
   $('mailCopy').hidden=!mailList.length;
   mailPreview();$('mailSendInfo').textContent='';
-  $('mailSendDirect').textContent=mailList.length?`שליחה ישירה מהאתר (${mailList.length} נמענים)`:'שליחה ישירה מהאתר';$('mailSendDirect').hidden=!mailList.length;
+  $('mailSendDirect').textContent=mailList.length===1?'שליחה לנמען אחד':`שליחה ל-${mailList.length} נמענים`;$('mailSendDirect').hidden=!mailList.length;
   $('mailDlg').showModal();
 };
 // מייל מעוצב: Gmail לא מקבל HTML בקישור, לכן העיצוב מועתק ללוח ומדביקים אותו בגוף ההודעה.
@@ -714,7 +744,7 @@ function mailHtml(){
   return `<div dir="rtl" style="background:#f4f6fb;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe4ee"><tr><td align="center" style="background:#041123;padding:22px 20px"><img src="${MAIL_LOGO}" alt="MCP" width="170" style="display:block;width:170px;height:auto;border:0"></td></tr><tr><td style="height:4px;background:#2f7cf6;line-height:4px;font-size:0">&nbsp;</td></tr><tr><td dir="rtl" style="padding:28px 30px 10px;text-align:right;color:#0b1426;font-size:16px;line-height:1.7">${subj?`<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#0a1428">${esc(subj)}</h1>`:''}${paras}${btn}</td></tr><tr><td dir="rtl" style="padding:16px 30px 24px;text-align:right;color:#5a6680;font-size:13px;line-height:1.6;border-top:1px solid #eef1f6">בברכה,<br><b style="color:#0a1428">צוות MCP</b> · לא רק לפתח, לפתור.</td></tr></table></div>`;
 }
 const mailFancy=()=>$('mailFancy').checked;
-function mailPreview(){$('mailFancyBox').hidden=!mailFancy();$('mailCopyHtml').hidden=!mailFancy();if(mailFancy())$('mailPrev').innerHTML=mailHtml()}
+function mailPreview(){$('mailFancyBox').hidden=!mailFancy();$('mailGrid').classList.toggle('solo',!mailFancy());$('mailCopyHtml').hidden=!mailFancy();if(mailFancy())$('mailPrev').innerHTML=mailHtml()}
 ['mailSubj','mailBody','mailBtnTxt','mailBtnUrl'].forEach(k=>$(k).addEventListener('input',mailPreview));
 $('mailFancy').addEventListener('change',mailPreview);
 async function copyMailHtml(){
@@ -734,11 +764,16 @@ async function gmailToken(force){
 }
 const b64=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(bin)};
 function mimeRaw({to,bcc,subject,html,text}){
+  // בלי עיצוב: הודעת טקסט רגילה. עם עיצוב: גרסת HTML וגרסת טקסט לתוכנות שלא מציגות HTML.
   const bd='mcp_'+Math.random().toString(36).slice(2),part=x=>b64(x).replace(/.{1,76}/g,'$&\r\n');
-  const m=[`To: ${to}`,...(bcc?[`Bcc: ${bcc}`]:[]),`Subject: =?UTF-8?B?${b64(subject)}?=`,'MIME-Version: 1.0',`Content-Type: multipart/alternative; boundary="${bd}"`,'',
-    `--${bd}`,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',part(text),
-    `--${bd}`,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',part(html),`--${bd}--`,''].join('\r\n');
-  return b64(m).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const head=[`To: ${to}`,...(bcc?[`Bcc: ${bcc}`]:[]),`Subject: =?UTF-8?B?${b64(subject)}?=`,'MIME-Version: 1.0'];
+  const enc=['Content-Transfer-Encoding: base64',''];
+  const m=html
+    ?[...head,`Content-Type: multipart/alternative; boundary="${bd}"`,'',
+      `--${bd}`,'Content-Type: text/plain; charset=UTF-8',...enc,part(text),
+      `--${bd}`,'Content-Type: text/html; charset=UTF-8',...enc,part(html),`--${bd}--`,'']
+    :[...head,'Content-Type: text/plain; charset=UTF-8',...enc,part(text)];
+  return b64(m.join('\r\n')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 async function gmailSend(raw,tok){
   let r;
@@ -759,8 +794,9 @@ function gmailErr(e){
   return 'השליחה נכשלה ('+(c||e.message)+').';
 }
 function mailText(){
-  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim();
-  return [$('mailSubj').value.trim(),'',$('mailBody').value.trim(),bt&&/^https?:\/\//i.test(bu)?`\n${bt}: ${bu}`:'','\nבברכה,\nצוות MCP'].join('\n');
+  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim(),link=bt&&/^https?:\/\//i.test(bu)?`\n${bt}: ${bu}`:'';
+  if(!mailFancy())return [$('mailBody').value.trim(),link].filter(Boolean).join('\n');
+  return [$('mailSubj').value.trim(),'',$('mailBody').value.trim(),link,'\nבברכה,\nצוות MCP'].join('\n');
 }
 async function sendDirect(test){
   const subj=$('mailSubj').value.trim(),info=$('mailSendInfo');
@@ -772,7 +808,7 @@ async function sendDirect(test){
     let tok=await gmailToken();
     const from=firebase.auth().currentUser.email;
     if(!test&&!confirm(`לשלוח את המייל "${subj}" ל-${mailList.length} נמענים מהחשבון ${from}?\nכל נמען יקבל אותו בעותק מוסתר (BCC). אי אפשר לבטל אחרי השליחה.`)){info.textContent='השליחה בוטלה.';return}
-    const html=`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0">${mailHtml()}</body></html>`,text=mailText();
+    const html=mailFancy()?`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0">${mailHtml()}</body></html>`:null,text=mailText();
     const groups=test?[[]]:Array.from({length:Math.ceil(mailList.length/DIRECT_GROUP)},(_,i)=>mailList.slice(i*DIRECT_GROUP,(i+1)*DIRECT_GROUP));
     for(const g of groups){
       info.textContent=test?'שולחת מייל ניסיון…':`שולחת… ${sent} מתוך ${total}`;
