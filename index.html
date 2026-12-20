@@ -128,6 +128,11 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #mailDlg input,#mailDlg textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 #mailDlg .to{max-height:110px;overflow:auto;font-size:13px;color:var(--mut);background:var(--bg);border-radius:10px;padding:8px 10px;word-break:break-all}
 #mailDlg .grps{display:flex;flex-wrap:wrap;gap:8px}
+#mailDlg{width:min(720px,96vw)}
+#mailDlg label.chk{display:flex;font-weight:500}
+#mailDlg .mopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mailPrev{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f4f6fb}
+@media (max-width:560px){#mailDlg .mopts{grid-template-columns:1fr}}
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
 #login[hidden]{display:none}
 #login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
@@ -232,11 +237,19 @@ dialog form{display:block;padding:22px}
     <div class="msg" id="mailInfo"></div>
     <div class="to" id="mailTo" dir="ltr"></div>
     <label>נושא<input id="mailSubj" type="text"></label>
-    <label>תוכן<textarea id="mailBody" rows="6"></textarea></label>
+    <label>תוכן<textarea id="mailBody" rows="6" placeholder="אפשר להשאיר שורה ריקה בין פסקאות"></textarea></label>
+    <label class="chk"><input type="checkbox" id="mailFancy" checked> מייל מעוצב עם הלוגו</label>
+    <div id="mailFancyBox">
+      <div class="mopts"><label>טקסט לכפתור במייל (לא חובה)<input id="mailBtnTxt" type="text" placeholder="למשל: לצפייה בהדמיה"></label><label>הקישור של הכפתור<input id="mailBtnUrl" type="url" dir="ltr" placeholder="https://"></label></div>
+      <div class="msg" style="margin:10px 0 6px">תצוגה מקדימה:</div>
+      <div id="mailPrev"></div>
+      <div class="msg" style="margin-top:8px">במייל מעוצב: בלחיצה על "פתיחה ב-Gmail" העיצוב מועתק, וב-Gmail שנפתח לוחצים בתוך גוף ההודעה ואז Ctrl+V.</div>
+    </div>
     <div class="msg">כל הנמענים נכנסים לשדה "עותק מוסתר" (BCC), כך שאף אחד לא רואה את הכתובות של האחרים. ההודעה נפתחת לבדיקה ונשלחת רק כשלוחצים "שליחה" ב-Gmail.</div>
     <div class="grps" id="mailGrps"></div>
     <div class="acts">
       <button class="btn" type="button" id="mailCopy">העתקת הכתובות</button>
+      <button class="btn" type="button" id="mailCopyHtml">העתקת המייל המעוצב</button>
       <span class="sp"></span>
       <button class="btn" type="button" id="mailClose">סגירה</button>
     </div>
@@ -684,14 +697,38 @@ $('mailBtn').onclick=()=>{
   const n=Math.ceil(mailList.length/MAIL_GROUP);
   $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn pri" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,mailList.length)})`:'פתיחה ב-Gmail'}</button>`).join('');
   $('mailCopy').hidden=!mailList.length;
+  mailPreview();
   $('mailDlg').showModal();
 };
-$('mailGrps').addEventListener('click',e=>{
+// מייל מעוצב: Gmail לא מקבל HTML בקישור, לכן העיצוב מועתק ללוח ומדביקים אותו בגוף ההודעה.
+// בנוי מטבלאות עם עיצוב בתוך התגיות, כדי שייראה טוב גם ב-Gmail, Outlook ובטלפון.
+const MAIL_LOGO='https://mcp-smart-code.web.app/mcp-mail-logo.png';
+function mailHtml(){
+  const subj=$('mailSubj').value.trim(),body=$('mailBody').value.trim();
+  const paras=body?body.split(/\n\s*\n/).map(x=>`<p style="margin:0 0 14px">${esc(x.trim()).replace(/\n/g,'<br>')}</p>`).join(''):'<p style="margin:0 0 14px;color:#8a94a8">כאן יופיע התוכן…</p>';
+  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim();
+  const btn=bt&&/^https?:\/\/\S+$/i.test(bu)?`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px"><tr><td style="background:#2f7cf6;border-radius:10px"><a href="${esc(bu)}" target="_blank" style="display:inline-block;padding:12px 28px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px">${esc(bt)}</a></td></tr></table>`:'';
+  return `<div dir="rtl" style="background:#f4f6fb;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe4ee"><tr><td align="center" style="background:#041123;padding:22px 20px"><img src="${MAIL_LOGO}" alt="MCP" width="170" style="display:block;width:170px;height:auto;border:0"></td></tr><tr><td style="height:4px;background:#2f7cf6;line-height:4px;font-size:0">&nbsp;</td></tr><tr><td dir="rtl" style="padding:28px 30px 10px;text-align:right;color:#0b1426;font-size:16px;line-height:1.7">${subj?`<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#0a1428">${esc(subj)}</h1>`:''}${paras}${btn}</td></tr><tr><td dir="rtl" style="padding:16px 30px 24px;text-align:right;color:#5a6680;font-size:13px;line-height:1.6;border-top:1px solid #eef1f6">בברכה,<br><b style="color:#0a1428">צוות MCP</b> · לא רק לפתח, לפתור.</td></tr></table></div>`;
+}
+const mailFancy=()=>$('mailFancy').checked;
+function mailPreview(){$('mailFancyBox').hidden=!mailFancy();$('mailCopyHtml').hidden=!mailFancy();if(mailFancy())$('mailPrev').innerHTML=mailHtml()}
+['mailSubj','mailBody','mailBtnTxt','mailBtnUrl'].forEach(k=>$(k).addEventListener('input',mailPreview));
+$('mailFancy').addEventListener('change',mailPreview);
+async function copyMailHtml(){
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([mailHtml()],{type:'text/html'}),'text/plain':new Blob([$('mailBody').value],{type:'text/plain'})})]);return true}
+  catch(e){console.error(e);return false}
+}
+$('mailCopyHtml').onclick=async()=>toast(await copyMailHtml()?'המייל המעוצב הועתק. הדביקי אותו בגוף ההודעה עם Ctrl+V':'ההעתקה נחסמה בדפדפן');
+$('mailGrps').addEventListener('click',async e=>{
   const b=e.target.closest('[data-g]');if(!b)return;
   const g=+b.dataset.g,bcc=mailList.slice(g*MAIL_GROUP,(g+1)*MAIL_GROUP).join(',');
-  const p=new URLSearchParams({view:'cm',fs:'1',bcc,su:$('mailSubj').value,body:$('mailBody').value});
+  const fancy=mailFancy();
+  const p=new URLSearchParams({view:'cm',fs:'1',bcc,su:$('mailSubj').value});
+  if(!fancy)p.set('body',$('mailBody').value);
   if(me)p.set('authuser',me);
+  const copied=fancy&&await copyMailHtml();
   window.open('https://mail.google.com/mail/?'+p,'_blank','noopener');
+  if(fancy)toast(copied?'העיצוב הועתק: ב-Gmail לחצי בתוך גוף ההודעה ואז Ctrl+V':'ההעתקה נחסמה. לחצי "העתקת המייל המעוצב" ונסי שוב');
   b.textContent='✓ '+b.textContent.replace(/^✓ /,'');
 });
 $('mailCopy').onclick=async()=>{try{await navigator.clipboard.writeText(mailList.join(', '));toast('הכתובות הועתקו')}catch{toast('ההעתקה נחסמה בדפדפן')}};
