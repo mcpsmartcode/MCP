@@ -516,10 +516,17 @@ $('list').addEventListener('change',async e=>{
 });
 
 const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+function saveErr(e){
+  const c=(e&&(e.code||e.message))||'';
+  if(c==='permission-denied')return 'אין הרשאה לשמור: החשבון שמחובר לא ברשימת המורשים';
+  if(c==='timeout')return 'השמירה לא הגיעה לשרת תוך 15 שניות. בדקי את החיבור לאינטרנט או חסימה בסינון';
+  if(c==='unavailable')return 'אין חיבור לשרת כרגע. בדקי את החיבור לאינטרנט';
+  return 'השמירה נכשלה ('+c+')';
+}
 async function save(col,id,d){
   if(!db){toast('השמירה לא זמינה כרגע');return false}
   try{d.updatedAt=new Date().toISOString();await withTimeout(db.collection(col).doc(id).set(d));return true}
-  catch(e){console.error(e);toast('השמירה נכשלה, נסי שוב');return false}
+  catch(e){console.error(e);toast(saveErr(e));return false}
 }
 
 function fieldHtml(f,r){
@@ -642,7 +649,9 @@ $('frm').addEventListener('submit',async e=>{
   const{col,id}=ed,old=id?(data[col].find(x=>x.id===id)||{}):{};
   // שדות שלא בטופס (יומן פניות, קישורים בין מודולים, חיוב) נשמרים כמו שהם
   const{id:_id,...rest}=old;
-  const d={...rest,...(id?{}:ed.extra),...readForm(M[col])};
+  let d;
+  try{d={...rest,...(id?{}:ed.extra),...readForm(M[col])}}
+  catch(err){console.error(err);toast('לא הצלחתי לקרוא את הטופס ('+err.message+')');return}
   if(!id&&col==='seminars'&&draftLog.length)d.log=[...draftLog];
   d.createdAt=old.createdAt||new Date().toISOString();
   const newId=id||uid();
