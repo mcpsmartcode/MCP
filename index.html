@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MCP – מערכת ניהול</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="מערכת ניהול פנימית לעסק MCP, בעברית ומימין לשמאל, עם תפריט מודולים. המודול הראשון, סמינר בקליק, הוא מעקב לקוחות (CRM) אחרי סמינרים: איש קשר, מייל, שליחת סירטון והדמיה, הזמנה, סיבת סירוב והערות. עיצוב בכחול כהה ולבן עם משפך מכירות ותצוגת טבלה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -85,6 +87,10 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}aside img{width:90px}.tag,nav .grp{display:none}nav{display:flex;overflow-x:auto;gap:4px;width:100%}nav a{flex:none}.funnel{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}dialog form{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}td.c{text-align:start}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.bkp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.bkp button,.bkp label{background:none;border:0;padding:6px 2px;min-height:32px;color:var(--mut);font:inherit;text-decoration:underline;cursor:pointer}
+.bkp button:hover,.bkp label:hover{color:var(--ink)}
+.bkp label:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .today{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 18px}
 .today>h2{display:flex;align-items:center;gap:8px;margin:0 0 6px}
 .today>h2 small{font-size:13px;background:var(--blue2);color:var(--blue);padding:1px 10px;border-radius:20px;font-weight:500}
@@ -184,9 +190,9 @@ dialog form{display:block;padding:22px}
     <div class="ring"></div>
   </div>
   <section class="today" id="today" aria-label="להיום"></section>
-  <div class="bar"><button class="btn" id="expBtn" type="button">ייצוא גיבוי לקובץ</button><label class="btn">ייבוא גיבוי מקובץ<input type="file" id="impFile" accept="application/json" hidden></label></div>
   <h2>המודולים</h2>
   <div class="mods" id="homeCards"></div>
+  <div class="bkp"><span>גיבוי נתונים:</span><button type="button" id="expBtn">ייצוא לקובץ</button><label>ייבוא מקובץ<input type="file" id="impFile" accept="application/json" hidden></label></div>
 </section>
 
 <section id="v-mod" hidden>
