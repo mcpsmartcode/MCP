@@ -243,7 +243,9 @@ dialog form{display:block;padding:22px}
       <div class="mopts"><label>טקסט לכפתור במייל (לא חובה)<input id="mailBtnTxt" type="text" placeholder="למשל: לצפייה בהדמיה"></label><label>הקישור של הכפתור<input id="mailBtnUrl" type="url" dir="ltr" placeholder="https://"></label></div>
       <div class="msg" style="margin:10px 0 6px">תצוגה מקדימה:</div>
       <div id="mailPrev"></div>
-      <div class="msg" style="margin-top:8px">במייל מעוצב: בלחיצה על "פתיחה ב-Gmail" העיצוב מועתק, וב-Gmail שנפתח לוחצים בתוך גוף ההודעה ואז Ctrl+V.</div>
+      <div class="grps" style="margin-top:12px"><button class="btn pri" type="button" id="mailSendDirect">שליחה ישירה מהאתר</button><button class="btn" type="button" id="mailSendTest">שליחת ניסיון אליי</button></div>
+      <div class="msg" id="mailSendInfo" style="margin-top:6px" aria-live="polite"></div>
+      <div class="msg" style="margin-top:8px">שליחה ישירה יוצאת מחשבון ה-Gmail שלך ומופיעה אצלך ב"דואר יוצא". בפעם הראשונה Google יבקש לאשר את ההרשאה לשליחת מייל.<br>אפשר גם דרך Gmail: בלחיצה על "פתיחה ב-Gmail" העיצוב מועתק, וב-Gmail לוחצים בתוך גוף ההודעה ואז Ctrl+V.</div>
     </div>
     <div class="msg">כל הנמענים נכנסים לשדה "עותק מוסתר" (BCC), כך שאף אחד לא רואה את הכתובות של האחרים. ההודעה נפתחת לבדיקה ונשלחת רק כשלוחצים "שליחה" ב-Gmail.</div>
     <div class="grps" id="mailGrps"></div>
@@ -697,7 +699,8 @@ $('mailBtn').onclick=()=>{
   const n=Math.ceil(mailList.length/MAIL_GROUP);
   $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn pri" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,mailList.length)})`:'פתיחה ב-Gmail'}</button>`).join('');
   $('mailCopy').hidden=!mailList.length;
-  mailPreview();
+  mailPreview();$('mailSendInfo').textContent='';
+  $('mailSendDirect').textContent=mailList.length?`שליחה ישירה מהאתר (${mailList.length} נמענים)`:'שליחה ישירה מהאתר';$('mailSendDirect').hidden=!mailList.length;
   $('mailDlg').showModal();
 };
 // מייל מעוצב: Gmail לא מקבל HTML בקישור, לכן העיצוב מועתק ללוח ומדביקים אותו בגוף ההודעה.
@@ -718,6 +721,72 @@ async function copyMailHtml(){
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([mailHtml()],{type:'text/html'}),'text/plain':new Blob([$('mailBody').value],{type:'text/plain'})})]);return true}
   catch(e){console.error(e);return false}
 }
+// שליחה ישירה דרך Gmail API מהחשבון של המשתמשת (הרשאת gmail.send בלבד: שליחה, בלי גישה לתיבה).
+const GMAIL_SCOPE='https://www.googleapis.com/auth/gmail.send',DIRECT_GROUP=100;
+let gTok=null,gTokAt=0;
+async function gmailToken(force){
+  if(!force&&gTok&&Date.now()-gTokAt<50*60e3)return gTok;
+  const u=firebase.auth().currentUser;if(!u)throw new Error('not-signed-in');
+  const p=new firebase.auth.GoogleAuthProvider();p.addScope(GMAIL_SCOPE);p.setCustomParameters({login_hint:u.email||''});
+  const r=await u.reauthenticateWithPopup(p);
+  const t=r&&r.credential&&r.credential.accessToken;if(!t)throw new Error('no-token');
+  gTok=t;gTokAt=Date.now();return t;
+}
+const b64=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(bin)};
+function mimeRaw({to,bcc,subject,html,text}){
+  const bd='mcp_'+Math.random().toString(36).slice(2),part=x=>b64(x).replace(/.{1,76}/g,'$&\r\n');
+  const m=[`To: ${to}`,...(bcc?[`Bcc: ${bcc}`]:[]),`Subject: =?UTF-8?B?${b64(subject)}?=`,'MIME-Version: 1.0',`Content-Type: multipart/alternative; boundary="${bd}"`,'',
+    `--${bd}`,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',part(text),
+    `--${bd}`,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',part(html),`--${bd}--`,''].join('\r\n');
+  return b64(m).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function gmailSend(raw,tok){
+  let r;
+  try{r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({raw})})}
+  catch{throw new Error('network')}
+  if(r.ok)return;
+  let j={};try{j=await r.json()}catch{}
+  const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.status=r.status;e.detail=JSON.stringify(j);throw e;
+}
+function gmailErr(e){
+  const c=e&&e.code,d=(e&&(e.detail||e.message))||'';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'חלון האישור של Google נסגר, המייל לא נשלח.';
+  if(c==='auth/popup-blocked')return 'הדפדפן חסם את חלון האישור של Google. אפשרי חלונות קופצים ונסי שוב.';
+  if(c==='auth/user-mismatch')return 'בחלון של Google צריך לבחור את אותו חשבון שמחובר לאתר.';
+  if(e.message==='network')return 'אין חיבור לשרת של Gmail. בדקי את החיבור לאינטרנט או חסימה בנטפרי.';
+  if(e.status===403&&/SERVICE_DISABLED|has not been used|is disabled|accessNotConfigured/i.test(d))return 'צריך להפעיל את Gmail API בפרויקט mcp-smart-code ב-Google Cloud.';
+  if(e.status===403&&/insufficient|scope/i.test(d))return 'לא ניתנה הרשאה לשליחת מייל. נסי שוב וסמני את ההרשאה בחלון של Google.';
+  return 'השליחה נכשלה ('+(c||e.message)+').';
+}
+function mailText(){
+  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim();
+  return [$('mailSubj').value.trim(),'',$('mailBody').value.trim(),bt&&/^https?:\/\//i.test(bu)?`\n${bt}: ${bu}`:'','\nבברכה,\nצוות MCP'].join('\n');
+}
+async function sendDirect(test){
+  const subj=$('mailSubj').value.trim(),info=$('mailSendInfo');
+  if(!subj||!$('mailBody').value.trim()){toast('צריך למלא נושא ותוכן');return}
+  if(!test&&!mailList.length){toast('אין נמענים ברשימה');return}
+  const btns=[$('mailSendDirect'),$('mailSendTest')],total=test?1:mailList.length;let sent=0;
+  btns.forEach(b=>b.disabled=true);info.textContent='';
+  try{
+    let tok=await gmailToken();
+    const from=firebase.auth().currentUser.email;
+    if(!test&&!confirm(`לשלוח את המייל "${subj}" ל-${mailList.length} נמענים מהחשבון ${from}?\nכל נמען יקבל אותו בעותק מוסתר (BCC). אי אפשר לבטל אחרי השליחה.`)){info.textContent='השליחה בוטלה.';return}
+    const html=`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0">${mailHtml()}</body></html>`,text=mailText();
+    const groups=test?[[]]:Array.from({length:Math.ceil(mailList.length/DIRECT_GROUP)},(_,i)=>mailList.slice(i*DIRECT_GROUP,(i+1)*DIRECT_GROUP));
+    for(const g of groups){
+      info.textContent=test?'שולחת מייל ניסיון…':`שולחת… ${sent} מתוך ${total}`;
+      const raw=mimeRaw({to:from,bcc:g.join(', '),subject:subj,html,text});
+      try{await gmailSend(raw,tok)}catch(e){if(e.status!==401)throw e;tok=await gmailToken(true);await gmailSend(raw,tok)}
+      sent+=test?1:g.length;
+    }
+    info.textContent=test?`✓ מייל ניסיון נשלח אל ${from}.`:`✓ המייל נשלח ל-${sent} נמענים. עותק נמצא אצלך ב"דואר יוצא" ב-Gmail.`;
+    toast(test?'מייל הניסיון נשלח':'המייל נשלח');
+  }catch(e){console.error(e);info.textContent=gmailErr(e)+(!test&&sent?` נשלח כבר ל-${sent} מתוך ${total} נמענים, ושאר הנמענים לא קיבלו.`:'')}
+  finally{btns.forEach(b=>b.disabled=false)}
+}
+$('mailSendDirect').onclick=()=>sendDirect(false);
+$('mailSendTest').onclick=()=>sendDirect(true);
 $('mailCopyHtml').onclick=async()=>toast(await copyMailHtml()?'המייל המעוצב הועתק. הדביקי אותו בגוף ההודעה עם Ctrl+V':'ההעתקה נחסמה בדפדפן');
 $('mailGrps').addEventListener('click',async e=>{
   const b=e.target.closest('[data-g]');if(!b)return;
