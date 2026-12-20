@@ -655,9 +655,9 @@ $('frm').addEventListener('submit',async e=>{
   if(!id&&col==='seminars'&&draftLog.length)d.log=[...draftLog];
   d.createdAt=old.createdAt||new Date().toISOString();
   const newId=id||uid();
-  $('saveBtn').disabled=true;
+  $('saveBtn').disabled=true;$('saveBtn').textContent='שומרת…';
   try{if(await save(col,newId,d)){ed=null;draftLog=[];$('dlg').close();toast('נשמר');afterSave(col,newId,d,old)}}
-  finally{$('saveBtn').disabled=false}
+  finally{$('saveBtn').disabled=false;$('saveBtn').textContent='שמירה'}
 });
 $('delBtn').onclick=async()=>{
   if(!ed||!ed.id)return;
