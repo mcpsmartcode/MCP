@@ -85,6 +85,29 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}aside img{width:90px}.tag,nav .grp{display:none}nav{display:flex;overflow-x:auto;gap:4px;width:100%}nav a{flex:none}.funnel{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}dialog form{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}td.c{text-align:start}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.today{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 18px}
+.today>h2{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.today>h2 small{font-size:13px;background:var(--blue2);color:var(--blue);padding:1px 10px;border-radius:20px;font-weight:500}
+.tgrp{margin:12px 0 0}
+.tgrp h3{font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.titem{display:flex;align-items:center;gap:10px;width:100%;text-align:start;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;margin-bottom:6px;font:inherit;color:inherit}
+.titem:hover{border-color:var(--blue)}
+.titem b{font-weight:600}
+.titem .when{margin-inline-start:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.titem .when.bad{color:var(--no);font-weight:600}
+.tempty{color:var(--mut);margin:4px 0 0}
+#dextra:empty{display:none}
+#dextra{display:grid;gap:12px;margin-bottom:14px}
+.log{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.log h3{margin:0;font-size:16px}
+.logadd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start}
+.logadd select,.logadd textarea{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.logl{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:240px;overflow:auto}
+.logl li{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap}
+.logl .meta{font-size:12px;color:var(--mut);display:flex;gap:10px;align-items:center;white-space:normal}
+.logl .meta button{margin-inline-start:auto;background:none;border:0;color:var(--mut);cursor:pointer;min-width:32px;min-height:32px}
+.dlgx{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){.logadd{grid-template-columns:minmax(0,1fr)}}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .brand{display:block;height:auto}
 .brand.dk{display:none}
@@ -160,6 +183,7 @@ dialog form{display:block;padding:22px}
     <div class="stats" id="heroStats"></div>
     <div class="ring"></div>
   </div>
+  <section class="today" id="today" aria-label="להיום"></section>
   <div class="bar"><button class="btn" id="expBtn" type="button">ייצוא גיבוי לקובץ</button><label class="btn">ייבוא גיבוי מקובץ<input type="file" id="impFile" accept="application/json" hidden></label></div>
   <h2>המודולים</h2>
   <div class="mods" id="homeCards"></div>
@@ -187,6 +211,7 @@ dialog form{display:block;padding:22px}
   <form id="frm" method="dialog">
     <h2 id="dlgT"></h2>
     <div class="dgrid" id="dfields"></div>
+    <div id="dextra"></div>
     <div class="acts">
       <button class="btn pri" type="submit" id="saveBtn">שמירה</button>
       <button class="btn" type="button" id="cancelBtn">ביטול</button>
@@ -246,6 +271,11 @@ const byName=(a,b)=>(a.name||'').localeCompare(b.name||'','he');
 const STATUS={active:'פעיל',paused:'מושהה',ended:'הסתיים',converted:'הפכו ללקוח'};
 const KIND={call:'שיחה',send:'שליחה',follow:'מעקב',other:'אחר'};
 const TYPE={monthly:'חודשי',setup:'הקמה',other:'אחר'};
+const LOGKIND={call:'שיחה',mail:'מייל',meet:'פגישה',msg:'הודעה',other:'אחר'};
+const who=e=>String(e||'').split('@')[0];
+const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+const fmtDT=iso=>{const t=new Date(iso);return isNaN(t)?'':fmtD(ymd(t))+' '+pad(t.getHours())+':'+pad(t.getMinutes())};
+const lastLog=r=>(r.log||[]).reduce((a,x)=>!a||x.at>a.at?x:a,null);
 const stage=r=>r.ordered?badge('הזמינו','ok'):(r.reason||'').trim()?badge('אמרו לא','dec'):r.demo?badge('נשלחה הדמיה'):r.video?badge('נשלח סירטון'):badge('חדש','new');
 
 const M={
@@ -255,7 +285,7 @@ seminars:{label:'סמינר בקליק',sub:'מעקב פניות לסמינרי�
  filters:[['all','הכול',()=>1],['new','חדשים',r=>!r.video&&!r.demo&&!r.ordered&&!(r.reason||'').trim()],['video','קיבלו סירטון',r=>r.video],['demo','קיבלו הדמיה',r=>r.demo],['ordered','הזמינו',r=>r.ordered,'ord'],['declined','אמרו לא',r=>!r.ordered&&(r.reason||'').trim(),'dec']],
  stats:rs=>[[rs.length,'סמינרים במעקב'],[rs.filter(r=>r.demo).length,'קיבלו הדמיה'],[rs.filter(r=>r.ordered).length,'הזמינו']],
  home:rs=>`${rs.length} סמינרים`,
- cols:[{h:'סמינר',f:r=>`<div class="nm">${esc(r.name)}</div>${stage(r)}${r.follow?`<span class="d${late(r.follow)?' bad':''}">מעקב: ${fmtD(r.follow)}</span>`:''}`},
+ cols:[{h:'סמינר',f:r=>{const l=lastLog(r);return `<div class="nm">${esc(r.name)}</div>${stage(r)}${r.follow?`<span class="d${late(r.follow)?' bad':''}">מעקב: ${fmtD(r.follow)}</span>`:''}${l?`<span class="d">פנייה אחרונה: ${fmtD(ymd(new Date(l.at)))}</span>`:''}`}},
   {h:'איש קשר',f:r=>esc(r.contact)+(r.phone?`<span class="d" dir="ltr">${esc(r.phone)}</span>`:'')},
   {h:'מייל',f:r=>r.email?`<a class="ml" dir="ltr" href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:''},
   {h:'סירטון',k:'video',c:1},{h:'הדמיה',k:'demo',c:1},{h:'הזמינו',k:'ordered',c:1},
@@ -264,12 +294,12 @@ seminars:{label:'סמינר בקליק',sub:'מעקב פניות לסמינרי�
  empty:'עוד אין סמינרים ברשימה. לחצי על "סמינר חדש" כדי להתחיל.'},
 
 clients:{label:'לקוחות פעילים',sub:'סמינרים שהזמינו: הריפו שלהם, גרסה, מחיר חודשי ותאריך תמיכה.',addLabel:'לקוח חדש',
- fields:[{k:'name',l:'שם הסמינר',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'phone',l:'טלפון',t:'tel',ltr:1},{k:'email',l:'מייל',t:'email',ltr:1},{k:'repo',l:'ריפו בגיטהאב',t:'text',ltr:1,w:1},{k:'version',l:'גרסה',t:'text',ltr:1},{k:'startDate',l:'תאריך התקנה',t:'date'},{k:'monthly',l:'מחיר חודשי (₪)',t:'number'},{k:'supportUntil',l:'תמיכה עד',t:'date'},{k:'status',l:'סטטוס',t:'select',o:[['active','פעיל'],['paused','מושהה'],['ended','הסתיים']]},{k:'notes',l:'הערות',t:'textarea',w:1}],
+ fields:[{k:'name',l:'שם הסמינר',t:'text',req:1,w:1},{k:'contact',l:'איש קשר',t:'text'},{k:'phone',l:'טלפון',t:'tel',ltr:1},{k:'email',l:'מייל',t:'email',ltr:1},{k:'repo',l:'ריפו בגיטהאב',t:'text',ltr:1,w:1},{k:'version',l:'גרסה',t:'text',ltr:1},{k:'startDate',l:'תאריך התקנה',t:'date'},{k:'monthly',l:'מחיר חודשי (₪)',t:'number'},{k:'autoBill',l:'ליצור בתחילת כל חודש תשלום "ממתין" לפי המחיר החודשי',t:'bool'},{k:'supportUntil',l:'תמיכה עד',t:'date'},{k:'status',l:'סטטוס',t:'select',o:[['active','פעיל'],['paused','מושהה'],['ended','הסתיים']]},{k:'notes',l:'הערות',t:'textarea',w:1}],
  search:['name','contact','email','repo','notes'],
  filters:[['all','הכול',()=>1],['active','פעילים',r=>r.status==='active','ord'],['paused','מושהים',r=>r.status==='paused'],['ended','הסתיימו',r=>r.status==='ended','dec']],
  stats:rs=>{const a=rs.filter(r=>r.status==='active');return[[a.length,'לקוחות פעילים'],[money(sumBy(a,()=>true,'monthly')),'הכנסה חודשית'],[a.filter(r=>soon(r.supportUntil,30)).length,'תמיכה נגמרת תוך 30 יום']]},
  home:rs=>`${rs.filter(r=>r.status==='active').length} פעילים`,
- cols:[{h:'סמינר',f:r=>`<div class="nm">${esc(r.name)}</div>${badge(STATUS[r.status]||'',r.status==='active'?'ok':r.status==='ended'?'dec':'new')}`},
+ cols:[{h:'סמינר',f:r=>`<div class="nm">${esc(r.name)}</div>${badge(STATUS[r.status]||'',r.status==='active'?'ok':r.status==='ended'?'dec':'new')}${r.autoBill?badge('חיוב חודשי אוטומטי'):''}`},
   {h:'איש קשר',f:r=>esc(r.contact)+(r.phone?`<span class="d" dir="ltr">${esc(r.phone)}</span>`:'')},
   {h:'ריפו',f:r=>r.repo?`<span class="d" dir="ltr">${esc(r.repo)}</span>`:''},
   {h:'גרסה',f:r=>`<span dir="ltr">${esc(r.version)}</span>`},
@@ -374,7 +404,31 @@ function renderNav(){for(const k of ROUTES){const e=document.querySelector(`smal
 function renderHome(){
   $('heroStats').innerHTML=[[data.seminars.length,'סמינרים במעקב'],[data.tasks.filter(r=>!r.done).length,'משימות פתוחות'],[money(sumBy(data.clients,r=>r.status==='active','monthly')),'הכנסה חודשית']].map(([v,t])=>`<div class="stat"><b>${v}</b><span>${t}</span></div>`).join('');
   $('homeCards').innerHTML=ROUTES.map(k=>{const m=M[k];return `<a class="mod${k==='seminars'?' live':''}" href="#${k}">${k==='seminars'?BRAND:''}<h3${k==='seminars'?' class="vh"':''}>${m.label}</h3><p>${m.sub}</p><span class="pill">${loaded[k]?m.home(data[k]):'טוען…'}</span></a>`}).join('');
+  renderToday();
 }
+
+// להיום: כל מה שדורש טיפול, מכל המודולים, במקום אחד. לחיצה על שורה פותחת את הרשומה.
+const TGROUPS=['מעקבים','משימות','דמו','תמיכה','תשלומים'];
+function todayItems(){
+  const t=today(),tm=addDays(t,1),month=addDays(t,30),old=addDays(t,-30),out=[];
+  const add=(g,col,r,text,d,when,bad)=>out.push({g,col,id:r.id,text,d,when,bad});
+  for(const r of data.seminars)if(r.follow&&r.follow<=t&&!r.ordered)add('מעקבים','seminars',r,r.name,r.follow,r.follow<t?'באיחור, מ-'+fmtD(r.follow):'היום',r.follow<t);
+  for(const r of data.tasks)if(!r.done&&r.due&&r.due<=t)add('משימות','tasks',r,r.title+(r.seminar?' · '+r.seminar:''),r.due,r.due<t?'באיחור, מ-'+fmtD(r.due):'היום',r.due<t);
+  for(const r of data.demo)if(r.status==='active'&&r.endDate&&r.endDate<=tm)add('דמו','demo',r,r.name+(r.seminar?' · '+r.seminar:''),r.endDate,r.endDate<t?'פג ב-'+fmtD(r.endDate)+', לעדכן סטטוס':r.endDate===t?'נגמר היום':'נגמר מחר',r.endDate<t);
+  for(const r of data.clients)if(r.status==='active'&&r.supportUntil&&r.supportUntil<=month)add('תמיכה','clients',r,r.name,r.supportUntil,r.supportUntil<t?'התמיכה נגמרה ב-'+fmtD(r.supportUntil):'התמיכה עד '+fmtD(r.supportUntil),r.supportUntil<t);
+  for(const r of data.payments)if(r.status!=='paid'&&r.date&&r.date<=t)add('תשלומים','payments',r,`${r.client||''} · ${money(r.amount)}`,r.date,'ממתין מ-'+fmtD(r.date),r.date<old);
+  return out;
+}
+function renderToday(){
+  const box=$('today');if(!box)return;
+  if(!['seminars','tasks','demo','clients','payments'].every(k=>loaded[k])){box.innerHTML='<h2>להיום</h2><p class="tempty">טוען…</p>';return}
+  const it=todayItems();
+  box.innerHTML=`<h2>להיום <small>${it.length}</small></h2>`+(it.length?TGROUPS.map(g=>{
+    const xs=it.filter(x=>x.g===g).sort((a,b)=>(b.bad-a.bad)||(a.d||'').localeCompare(b.d||''));
+    return xs.length?`<div class="tgrp"><h3>${g} (${xs.length})</h3>${xs.map(x=>`<button type="button" class="titem" data-col="${x.col}" data-id="${esc(x.id)}"><b>${esc(x.text)}</b><span class="when${x.bad?' bad':''}">${esc(x.when)}</span></button>`).join('')}</div>`:'';
+  }).join(''):'<p class="tempty">אין מה לטפל בו היום. הכול מעודכן.</p>');
+}
+$('today').addEventListener('click',e=>{const b=e.target.closest('.titem');if(b&&db)openDlg(b.dataset.col,b.dataset.id)});
 function route(){
   const h=location.hash.slice(1);cur=ROUTES.includes(h)?h:'home';
   $('v-home').hidden=cur!=='home';$('v-mod').hidden=cur==='home';
@@ -451,7 +505,8 @@ $('list').addEventListener('change',async e=>{
   const k=e.target.dataset.inline;if(!k)return;
   const r=data[cur].find(x=>x.id===e.target.closest('tr').dataset.id);if(!r)return;
   const{id,...d}=r;d[k]=e.target.checked;
-  if(await save(cur,id,d))toast('עודכן');else e.target.checked=!e.target.checked;
+  const col=cur;
+  if(await save(col,id,d)){toast('עודכן');afterSave(col,id,d,r)}else e.target.checked=!e.target.checked;
 });
 
 const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
@@ -474,15 +529,103 @@ function readForm(m){
   m.fields.forEach(f=>{if(f.t==='multi'){o[f.k]=[...document.querySelectorAll(`input[name="df-${f.k}"]:checked`)].map(x=>x.value);return}const e=$('df-'+f.k);o[f.k]=f.t==='bool'?e.checked:f.t==='number'?(Number(e.value)||0):e.value.trim()});
   return o;
 }
-function openDlg(col,id,vals){
+// extra: שדות שלא מופיעים בטופס ונשמרים עם רשומה חדשה (למשל קישור לסמינר שממנו נוצרה)
+let draftLog=[];
+function openDlg(col,id,vals,extra){
   const m=M[col];
   const old=id?(data[col].find(x=>x.id===id)||{}):{};
   const r=vals||(id?old:(m.defaults?m.defaults():{}));
-  ed={col,id:id||null};
+  ed={col,id:id||null,extra:extra||{}};draftLog=[];
   $('dlgT').textContent=(id?'עריכה: ':'חדש: ')+m.label;
   $('dfields').innerHTML=m.fields.map(f=>fieldHtml(f,r)).join('');
+  renderExtra();
+  ed.snap=JSON.stringify(readForm(m));
   $('delBtn').hidden=!id;$('delBtn').textContent='מחיקה';$('delBtn').dataset.sure='';
   if(!$('dlg').open)$('dlg').showModal();
+}
+
+// יומן פניות (בסמינרים) וכפתורי מעבר בין מודולים, מתחת לשדות של הטופס
+function renderExtra(){
+  const{col,id}=ed;let h='';
+  if(col==='seminars')h+=`<section class="log" aria-labelledby="logH"><h3 id="logH">יומן פניות</h3>
+    <div class="logadd"><select id="logKind" aria-label="סוג הפנייה">${Object.entries(LOGKIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select><textarea id="logText" rows="2" aria-label="מה נאמר" placeholder="מה נאמר, מה סוכם"></textarea><button type="button" class="btn" data-act="log">הוספה ליומן</button></div>
+    <div id="logList"></div></section>`;
+  if(id&&(col==='seminars'||col==='clients'))h+=`<div class="dlgx"><button type="button" class="btn" data-act="quote">הצעת מחיר ללקוח הזה</button></div>`;
+  $('dextra').innerHTML=h;
+  renderLogList();
+}
+function renderLogList(){
+  const el=$('logList');if(!el||!ed)return;
+  const r=ed.id?(data[ed.col].find(x=>x.id===ed.id)||{}):{};
+  const log=[...(ed.id?(r.log||[]):draftLog)].sort((a,b)=>b.at.localeCompare(a.at));
+  $('logH').textContent='יומן פניות'+(log.length?` (${log.length})`:'');
+  el.innerHTML=log.length?`<ul class="logl">${log.map(x=>`<li><div class="meta"><span>${fmtDT(x.at)}</span><span>${esc(LOGKIND[x.kind]||'')}</span><span>${esc(who(x.by))}</span><button type="button" data-act="logdel" data-at="${esc(x.at)}" aria-label="מחיקת הרישום">✕</button></div>${esc(x.text)}</li>`).join('')}</ul>`
+    :`<p class="msg">${ed.id?'עוד אין פניות רשומות.':'אפשר לרשום פניות כבר עכשיו. הן יישמרו יחד עם הסמינר.'}</p>`;
+}
+$('dextra').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||!ed)return;
+  const act=b.dataset.act,FV=window.firebase?.firestore?.FieldValue;
+  if(act==='log'){
+    const text=$('logText').value.trim();if(!text){$('logText').focus();return}
+    const x={at:new Date().toISOString(),by:me,kind:$('logKind').value,text};
+    if(!ed.id){draftLog.push(x);$('logText').value='';renderLogList();return}
+    if(!db||!FV){toast('השמירה לא זמינה כרגע');return}
+    b.disabled=true;
+    try{await withTimeout(db.collection(ed.col).doc(ed.id).update({log:FV.arrayUnion(x),updatedAt:new Date().toISOString()}));$('logText').value='';renderLogList();toast('נרשם ביומן')}
+    catch(err){console.error(err);toast('הרישום נכשל, נסי שוב')}
+    finally{b.disabled=false}
+  }
+  if(act==='logdel'){
+    if(!confirm('למחוק את הרישום מהיומן?'))return;
+    const at=b.dataset.at;
+    if(!ed.id){draftLog=draftLog.filter(x=>x.at!==at);renderLogList();return}
+    const r=data[ed.col].find(x=>x.id===ed.id),x=(r?.log||[]).find(l=>l.at===at);if(!x||!db||!FV)return;
+    try{await withTimeout(db.collection(ed.col).doc(ed.id).update({log:FV.arrayRemove(x),updatedAt:new Date().toISOString()}));renderLogList();toast('הרישום נמחק')}
+    catch(err){console.error(err);toast('המחיקה נכשלה')}
+  }
+  if(act==='quote'){
+    if(JSON.stringify(readForm(M[ed.col]))!==ed.snap&&!confirm('יש שינויים שלא נשמרו. לעבור להצעת מחיר בלי לשמור אותם?'))return;
+    const r=data[ed.col].find(x=>x.id===ed.id)||{},from={fromCol:ed.col,fromId:ed.id};
+    $('dlg').close();location.hash='#quotes';
+    openDlg('quotes',null,{...M.quotes.defaults(),client:r.name||'',contact:r.contact||''},from);
+  }
+});
+
+// אחרי שמירה: סמינר שסומן "הזמינו" מציע לפתוח כרטיס לקוח עם הפרטים שכבר קיימים
+function afterSave(col,id,d,before){
+  if(col!=='seminars'||!d.ordered||before.ordered)return;
+  if(data.clients.some(c=>c.seminarId===id||norm(c.name)===norm(d.name))){toast('הסמינר כבר מופיע ברשימת הלקוחות');return}
+  if(!confirm(`"${d.name}" הזמינו. לפתוח להם כרטיס לקוח עם הפרטים שכבר רשומים?`))return;
+  location.hash='#clients';
+  openDlg('clients',null,{name:d.name||'',contact:d.contact||'',phone:d.phone||'',email:d.email||'',startDate:today(),status:'active'},{seminarId:id});
+}
+
+// חיוב חודשי: ללקוחות פעילים שסומן אצלם "חיוב אוטומטי" נוצר פעם בחודש תשלום ממתין.
+// billedThrough נשמר על הלקוח, כך שתשלום שנמחק בכוונה לא נוצר מחדש באותו חודש.
+let billing=false;
+async function autoBill(){
+  if(billing||!db||!loaded.clients||!loaded.payments)return;
+  const ym=today().slice(0,7);
+  const due=data.clients.filter(c=>c.autoBill&&c.status==='active'&&Number(c.monthly)>0&&(c.billedThrough||'')<ym&&(!c.startDate||c.startDate.slice(0,7)<=ym)
+    &&!data.payments.some(p=>p.type==='monthly'&&(p.date||'').slice(0,7)===ym&&(p.clientId===c.id||norm(p.client)===norm(c.name))));
+  if(!due.length)return;
+  billing=true;let n=0;
+  try{
+    for(const c of due){
+      const pRef=db.collection('payments').doc(`auto-${c.id}-${ym}`),cRef=db.collection('clients').doc(c.id);
+      let made=false;
+      try{await db.runTransaction(async t=>{
+        made=false;
+        const[ps,cs]=[await t.get(pRef),await t.get(cRef)];
+        if(ps.exists||!cs.exists||(cs.data().billedThrough||'')>=ym)return;
+        const now=new Date().toISOString();
+        t.set(pRef,{client:c.name,clientId:c.id,amount:Number(c.monthly),type:'monthly',date:ym+'-01',status:'pending',notes:'נוצר אוטומטית בתחילת החודש',auto:true,createdAt:now,updatedAt:now});
+        t.update(cRef,{billedThrough:ym});
+        made=true;
+      });if(made)n++}catch(err){console.error(err)}
+    }
+  }finally{billing=false}
+  if(n)toast(n===1?'נוצר תשלום חודשי ממתין אחד':`נוצרו ${n} תשלומים חודשיים ממתינים`);
 }
 $('addBtn').onclick=()=>openDlg(cur);
 $('qPrint').onclick=()=>window.print();
@@ -491,10 +634,14 @@ $('cancelBtn').onclick=()=>$('dlg').close();
 $('frm').addEventListener('submit',async e=>{
   e.preventDefault();if(!ed)return;
   const{col,id}=ed,old=id?(data[col].find(x=>x.id===id)||{}):{};
-  const d=readForm(M[col]);
+  // שדות שלא בטופס (יומן פניות, קישורים בין מודולים, חיוב) נשמרים כמו שהם
+  const{id:_id,...rest}=old;
+  const d={...rest,...(id?{}:ed.extra),...readForm(M[col])};
+  if(!id&&col==='seminars'&&draftLog.length)d.log=[...draftLog];
   d.createdAt=old.createdAt||new Date().toISOString();
+  const newId=id||uid();
   $('saveBtn').disabled=true;
-  try{if(await save(col,id||uid(),d)){ed=null;$('dlg').close();toast('נשמר')}}
+  try{if(await save(col,newId,d)){ed=null;draftLog=[];$('dlg').close();toast('נשמר');afterSave(col,newId,d,old)}}
   finally{$('saveBtn').disabled=false}
 });
 $('delBtn').onclick=async()=>{
@@ -598,6 +745,8 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_
         data[col]=s.docs.map(x=>({id:x.id,...x.data()}));loaded[col]=true;
         renderNav();
         if(cur==='home')renderHome();else if(cur===col)renderMod();
+        if($('dlg').open&&ed&&ed.col===col)renderLogList();
+        if(col==='clients'||col==='payments')autoBill();
       },err=>{
         console.error(err);
         if(err.code==='permission-denied'){stopListening();auth.signOut();$('loginErr').textContent='לחשבון '+(user.email||'')+' אין הרשאה למערכת.'}
