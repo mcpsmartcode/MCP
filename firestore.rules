@@ -19,9 +19,20 @@ service cloud.firestore {
         && request.auth.token.email.lower() in allowedEmails();
     }
 
+    // שעות הטמעה: השרת של כל סמינר כותב לכאן בלי להתחבר. המפתח שלו הוא מזהה המסמך,
+    // והוא תקף רק כל עוד המשרד שומר סמינר עם אותו מזהה באוסף hours. לקרוא יכול רק המשרד.
+    match /hoursSync/{key} {
+      allow read, delete: if isAllowed();
+      allow create, update: if request.resource.data.keys().hasOnly(['payload', 'receivedAt'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 500000
+        && request.resource.data.receivedAt == request.time
+        && exists(/databases/$(database)/documents/hours/$(key));
+    }
+
     match /{col}/{id} {
       allow read, write: if isAllowed()
-        && col in ['seminars', 'clients', 'demo', 'tasks', 'payments', 'promos', 'quotes'];
+        && col in ['seminars', 'clients', 'hours', 'demo', 'tasks', 'payments', 'promos', 'quotes'];
     }
   }
 }
