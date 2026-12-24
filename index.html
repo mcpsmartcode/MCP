@@ -23,6 +23,8 @@ aside img{width:150px;display:block;margin:0 6px 4px}
 .tag{font-size:13px;color:#9fb6e0;margin:0 8px 18px}
 nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:10px;color:#d6e2f7;text-decoration:none;font-weight:500}
 nav a:hover{background:#13234a}
+#newMail{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;margin:10px 0 6px;padding:8px 14px;border-radius:10px;border:1px solid #3a5490;background:#13234a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#newMail:hover{background:#1d3266}
 nav a.on{background:var(--blue);color:#fff}
 nav a.soon{opacity:.55}
 nav a small{margin-inline-start:auto;font-size:12px;background:#1d2d55;padding:1px 8px;border-radius:20px}
@@ -85,6 +87,7 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 .toast.on{opacity:1}
 [hidden]{display:none!important}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}aside img{width:90px}.tag,nav .grp{display:none}nav{display:flex;overflow-x:auto;gap:4px;width:100%}nav a{flex:none}.funnel{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){#newMail{width:auto;margin:0;margin-inline-start:auto}}
 @media(max-width:600px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}dialog form{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}td.c{text-align:start}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .bkp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
@@ -138,6 +141,10 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #mailDlg .med>label:not(.chk){display:grid;gap:6px;font-weight:600;font-size:14px}
 #mailDlg input,#mailDlg textarea{font-weight:400;font-family:inherit}
 #mailDlg textarea{resize:vertical;min-height:190px;line-height:1.6}
+#mailDlg #mailRcpt{min-height:48px;text-align:left}
+#mailDlg #mailRcpt::placeholder{text-align:right;direction:rtl}
+#mailDlg .rcErr{font-weight:400;font-size:13px;color:var(--no)}
+#mailDlg .rcErr:empty{display:none}
 #mailDlg .mbtn{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 #mailDlg .mbtn summary{cursor:pointer;font-weight:600;font-size:14px}
 #mailDlg .mopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
@@ -154,7 +161,6 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #mailDlg .more{padding:0 22px 18px}
 #mailDlg .more summary{cursor:pointer;color:var(--mut);font-size:14px;width:max-content}
 #mailDlg .more .grps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-@media (max-width:760px){#mailDlg .mgrid{grid-template-columns:minmax(0,1fr)}#mailDlg .mopts{grid-template-columns:1fr}#mailPrev{max-height:340px}}
 .hbar{display:block;width:100%;min-width:120px;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
 .hbar em{display:block;height:100%;background:var(--blue)}
 .hbar.low em{background:var(--no)}
@@ -165,6 +171,7 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #hDlg h3{margin:18px 0 8px;font-size:17px}
 #hDlg tr.void{color:var(--mut)}#hDlg tr.void .dur{text-decoration:line-through}
 .conn{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;font:13px/1.7 monospace;white-space:pre-wrap;word-break:break-all;text-align:left}
+@media (max-width:760px){#mailDlg .mgrid{grid-template-columns:minmax(0,1fr)}#mailDlg .mopts{grid-template-columns:1fr}#mailPrev{max-height:340px}#mailDlg .mfoot{padding:12px 16px;gap:8px}#mailDlg .mfoot .btn{flex:1 1 auto;padding:8px 10px;font-size:15px;white-space:nowrap}#mailDlg .mfoot .sp{display:none}}
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
 #login[hidden]{display:none}
 #login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
@@ -203,6 +210,7 @@ dialog form{display:block;padding:22px}
 <aside>
   <img src="logo.webp" alt="MCP">
   <div class="tag">לא רק לפתח, לפתור.</div>
+  <button type="button" id="newMail">✉ מייל חדש</button>
   <nav id="nav">
     <a href="#home" data-v="home">ראשי</a>
     <div class="grp">מודולים</div>
@@ -273,7 +281,7 @@ dialog form{display:block;padding:22px}
   <form method="dialog" id="mailFrm">
     <div class="mh">
       <div>
-        <h2>מייל לרשימה</h2>
+        <h2 id="mailH">מייל לרשימה</h2>
         <div class="msg" id="mailInfo"></div>
         <details class="mto" id="mailToBox"><summary>הצגת הכתובות</summary><div class="to" id="mailTo" dir="ltr"></div></details>
       </div>
@@ -281,9 +289,10 @@ dialog form{display:block;padding:22px}
     </div>
     <div class="mgrid" id="mailGrid">
       <div class="med">
-        <label>נושא<input id="mailSubj" type="text" placeholder="למשל: הדמיה חדשה למערכת"></label>
-        <label>תוכן<textarea id="mailBody" rows="9" placeholder="שורה ריקה בין פסקאות יוצרת פסקה חדשה"></textarea></label>
-        <details class="mbtn"><summary>הוספת כפתור עם קישור (לא חובה)</summary>
+        <label id="mailRcptBox" hidden>למי<textarea id="mailRcpt" rows="1" dir="ltr" placeholder="כתובת מייל. כמה כתובות: עם פסיק או רווח ביניהן" autocomplete="off" spellcheck="false"></textarea><span class="rcErr" id="mailRcptErr" aria-live="polite"></span></label>
+        <label>כותרת<input id="mailSubj" type="text" placeholder="למשל: הדמיה חדשה למערכת"></label>
+        <label>מלל<textarea id="mailBody" rows="9" placeholder="שורה ריקה בין פסקאות יוצרת פסקה חדשה"></textarea></label>
+        <details class="mbtn" id="mailBtnBox"><summary>הוספת כפתור עם קישור (לא חובה)</summary>
           <div class="mopts"><label>מה כתוב על הכפתור<input id="mailBtnTxt" type="text" placeholder="למשל: לצפייה בהדמיה"></label><label>לאן הכפתור מוביל<input id="mailBtnUrl" type="url" dir="ltr" placeholder="https://"></label></div>
         </details>
         <label class="chk"><input type="checkbox" id="mailFancy" checked> עיצוב עם הלוגו</label>
@@ -293,9 +302,9 @@ dialog form{display:block;padding:22px}
     <div class="msg mst" id="mailSendInfo" aria-live="polite"></div>
     <div class="mfoot">
       <button class="btn pri" type="button" id="mailSendDirect">שליחה</button>
-      <button class="btn" type="button" id="mailSendTest">ניסיון אליי</button>
+      <button class="btn" type="button" id="mailSendTest">שליחת ניסיון אליי</button>
       <span class="sp"></span>
-      <span class="msg">יוצא מה-Gmail שלך, כל נמען בעותק מוסתר</span>
+      <span class="msg">יוצא מה-Gmail שלך. כמה נמענים: כל אחד בעותק מוסתר</span>
     </div>
     <details class="more"><summary>אפשרויות נוספות: שליחה דרך Gmail או העתקה</summary>
       <div class="grps"><span id="mailGrps" style="display:contents"></span><button class="btn" type="button" id="mailCopy">העתקת הכתובות</button><button class="btn" type="button" id="mailCopyHtml">העתקת המייל המעוצב</button></div>
@@ -810,31 +819,73 @@ $('delBtn').onclick=async()=>{
 // Gmail מקבל כתובת באורך מוגבל, לכן רשימה ארוכה מתחלקת לקבוצות של עד 50 נמענים.
 const MAIL_GROUP=50;
 const isMail=s=>/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(s);
-let mailList=[];
+let mailList=[],mailBad=[],mailMode='list';
+// לכל סוג מייל (לרשימה / כללי) טיוטה משלו, כדי שהתוכן לא יעבור מאחד לשני.
+const MAIL_KEYS=['mailRcpt','mailSubj','mailBody','mailBtnTxt','mailBtnUrl'],mailDraft={list:{},free:{}};
+function mailSwitch(mode){
+  for(const k of MAIL_KEYS)mailDraft[mailMode][k]=$(k).value;
+  mailMode=mode;
+  for(const k of MAIL_KEYS)$(k).value=mailDraft[mode][k]||'';
+  const free=mode==='free';
+  $('mailH').textContent=free?'מייל חדש':'מייל לרשימה';
+  $('mailInfo').hidden=free;$('mailRcptBox').hidden=!free;if(free)$('mailToBox').hidden=true;
+  $('mailBtnBox').open=!!($('mailBtnTxt').value||$('mailBtnUrl').value);
+  $('mailSendInfo').textContent='';
+}
+// כפתורי השליחה לפי הנמענים הנוכחיים
+function mailTargets(){
+  const c=mailList.length,n=Math.ceil(c/MAIL_GROUP);
+  $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,c)})`:'פתיחה ב-Gmail'}</button>`).join('');
+  $('mailCopy').hidden=!c;
+  $('mailSendDirect').textContent=c>1?`שליחה ל-${c} נמענים`:c?'שליחה לנמען אחד':'שליחה';
+  $('mailSendDirect').hidden=!c&&mailMode==='list';
+}
+// מייל כללי: כתובות מופרדות בפסיק, נקודה-פסיק, רווח או שורה. מקבל גם "שם <כתובת>" ומנקה תווי כיווניות מהדבקה.
+function parseRcpt(){
+  const raw=$('mailRcpt').value.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/(?:"[^"]*"|[^<>,;\n"])*<([^<>]*)>/g,' $1 ');
+  const seen=new Set();mailBad=[];
+  for(const x of raw.split(/[\s,;]+/)){
+    if(!x)continue;
+    if(isMail(x)&&/^[\x21-\x7e]+$/.test(x))seen.add(x.toLowerCase());else mailBad.push(x);
+  }
+  mailList=[...seen];
+}
+const rcptErr=()=>{$('mailRcptErr').textContent=mailBad.length?'כתובת לא תקינה: '+mailBad.join(', '):''};
+$('mailRcpt').addEventListener('input',()=>{parseRcpt();mailTargets();if(!mailBad.length)rcptErr()});
+$('mailRcpt').addEventListener('change',rcptErr);
+$('newMail').onclick=()=>{
+  mailSwitch('free');parseRcpt();rcptErr();mailTargets();mailPreview();
+  $('mailDlg').showModal();$('mailRcpt').focus();
+};
 $('mailBtn').onclick=()=>{
   if(!loaded[cur])return;
+  mailSwitch('list');
   const rows=visible(),seen=new Set();mailList=[];let missing=0;
   for(const r of rows){const e=String(r.email||'').trim().toLowerCase();if(!isMail(e)){missing++;continue}if(!seen.has(e)){seen.add(e);mailList.push(e)}}
   const m=M[cur],s=st(cur),f=m.filters.find(x=>x[0]===s.f);
   const where=`${m.label}${s.f!=='all'?' · '+f[1]:''}${s.q.trim()?' · חיפוש: "'+s.q.trim()+'"':''}`;
   $('mailInfo').textContent=mailList.length?`${mailList.length} נמענים מתוך: ${where}.${missing?` ל-${missing} רשומות אין מייל תקין והן לא ייכללו.`:''}`:`אין כתובות מייל ברשימה הנוכחית (${where}).`;
   $('mailTo').textContent=mailList.join(', ');$('mailToBox').hidden=!mailList.length;$('mailToBox').open=false;
-  const n=Math.ceil(mailList.length/MAIL_GROUP);
-  $('mailGrps').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn" type="button" data-g="${i}">${n>1?`פתיחה ב-Gmail: קבוצה ${i+1} (${i*MAIL_GROUP+1}–${Math.min((i+1)*MAIL_GROUP,mailList.length)})`:'פתיחה ב-Gmail'}</button>`).join('');
-  $('mailCopy').hidden=!mailList.length;
-  mailPreview();$('mailSendInfo').textContent='';
-  $('mailSendDirect').textContent=mailList.length===1?'שליחה לנמען אחד':`שליחה ל-${mailList.length} נמענים`;$('mailSendDirect').hidden=!mailList.length;
+  mailTargets();mailPreview();
   $('mailDlg').showModal();
 };
 // מייל מעוצב: Gmail לא מקבל HTML בקישור, לכן העיצוב מועתק ללוח ומדביקים אותו בגוף ההודעה.
 // בנוי מטבלאות עם עיצוב בתוך התגיות, כדי שייראה טוב גם ב-Gmail, Outlook ובטלפון.
 const MAIL_LOGO='https://mcp-smart-code.web.app/mcp-mail-logo.png';
+// הכפתור הלא-חובה: צריך גם טקסט וגם קישור. כתובת בלי https:// מושלמת לבד.
+function mailLink(){
+  const t=$('mailBtnTxt').value.trim();let u=$('mailBtnUrl').value.trim();
+  if(!t&&!u)return null;
+  if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;
+  const ok=/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u);
+  return{t,u,err:!t?'חסר טקסט לכפתור':!ok?'הקישור של הכפתור חסר או לא תקין':''};
+}
 function mailHtml(){
   const subj=$('mailSubj').value.trim(),body=$('mailBody').value.trim();
   const paras=body?body.split(/\n\s*\n/).map(x=>`<p style="margin:0 0 14px">${esc(x.trim()).replace(/\n/g,'<br>')}</p>`).join(''):'<p style="margin:0 0 14px;color:#8a94a8">כאן יופיע התוכן…</p>';
-  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim();
-  const btn=bt&&/^https?:\/\/\S+$/i.test(bu)?`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px"><tr><td style="background:#2f7cf6;border-radius:10px"><a href="${esc(bu)}" target="_blank" style="display:inline-block;padding:12px 28px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px">${esc(bt)}</a></td></tr></table>`:'';
-  return `<div dir="rtl" style="background:#f4f6fb;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe4ee"><tr><td align="center" style="background:#041123;padding:22px 20px"><img src="${MAIL_LOGO}" alt="MCP" width="170" style="display:block;width:170px;height:auto;border:0"></td></tr><tr><td style="height:4px;background:#2f7cf6;line-height:4px;font-size:0">&nbsp;</td></tr><tr><td dir="rtl" style="padding:28px 30px 10px;text-align:right;color:#0b1426;font-size:16px;line-height:1.7">${subj?`<h1 style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#0a1428">${esc(subj)}</h1>`:''}${paras}${btn}</td></tr><tr><td dir="rtl" style="padding:16px 30px 24px;text-align:right;color:#5a6680;font-size:13px;line-height:1.6;border-top:1px solid #eef1f6">בברכה,<br><b style="color:#0a1428">צוות MCP</b> · לא רק לפתח, לפתור.</td></tr></table></div>`;
+  const l=mailLink();
+  const btn=l&&!l.err?`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:auto;margin:6px 0 18px"><tr><td style="padding:0;border:0;background:#2f7cf6;border-radius:10px"><a href="${esc(l.u)}" target="_blank" style="display:inline-block;padding:12px 28px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px">${esc(l.t)}</a></td></tr></table>`:'';
+  return `<div dir="rtl" style="background:#f4f6fb;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe4ee"><tr><td align="center" style="background:#041123;padding:22px 20px"><img src="${MAIL_LOGO}" alt="MCP" width="170" style="display:block;width:170px;height:auto;border:0"></td></tr><tr><td style="height:4px;background:#2f7cf6;line-height:4px;font-size:0">&nbsp;</td></tr><tr><td dir="rtl" style="padding:28px 30px 10px;text-align:right;color:#0b1426;font-size:16px;line-height:1.7">${subj?`<h1 style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.4;color:#0a1428">${esc(subj)}</h1>`:''}${paras}${btn}</td></tr><tr><td dir="rtl" style="padding:16px 30px 24px;text-align:right;color:#5a6680;font-size:13px;line-height:1.6;border-top:1px solid #eef1f6">בברכה,<br><b style="color:#0a1428">צוות MCP</b> · לא רק לפתח, לפתור.</td></tr></table></div>`;
 }
 const mailFancy=()=>$('mailFancy').checked;
 function mailPreview(){$('mailFancyBox').hidden=!mailFancy();$('mailGrid').classList.toggle('solo',!mailFancy());$('mailCopyHtml').hidden=!mailFancy();if(mailFancy())$('mailPrev').innerHTML=mailHtml()}
@@ -887,30 +938,40 @@ function gmailErr(e){
   return 'השליחה נכשלה ('+(c||e.message)+').';
 }
 function mailText(){
-  const bt=$('mailBtnTxt').value.trim(),bu=$('mailBtnUrl').value.trim(),link=bt&&/^https?:\/\//i.test(bu)?`\n${bt}: ${bu}`:'';
+  const l=mailLink(),link=l&&!l.err?`\n${l.t}: ${l.u}`:'';
   if(!mailFancy())return [$('mailBody').value.trim(),link].filter(Boolean).join('\n');
   return [$('mailSubj').value.trim(),'',$('mailBody').value.trim(),link,'\nבברכה,\nצוות MCP'].join('\n');
 }
 async function sendDirect(test){
   const subj=$('mailSubj').value.trim(),info=$('mailSendInfo');
-  if(!subj||!$('mailBody').value.trim()){toast('צריך למלא נושא ותוכן');return}
-  if(!test&&!mailList.length){toast('אין נמענים ברשימה');return}
-  const btns=[$('mailSendDirect'),$('mailSendTest')],total=test?1:mailList.length;let sent=0;
+  const stop=(m,el)=>{info.textContent=m;toast(m);if(el)el.focus()};
+  if(!test&&mailMode==='free'&&mailBad.length){rcptErr();return stop('יש כתובת לא תקינה בשדה "למי"',$('mailRcpt'))}
+  if(!test&&!mailList.length)return stop(mailMode==='free'?'צריך לכתוב למי לשלוח':'אין נמענים ברשימה',mailMode==='free'?$('mailRcpt'):null);
+  if(!subj)return stop('צריך למלא כותרת',$('mailSubj'));
+  if(!$('mailBody').value.trim())return stop('צריך למלא מלל',$('mailBody'));
+  const l=mailLink();if(l&&l.err){$('mailBtnBox').open=true;return stop(l.err,$(l.t?'mailBtnUrl':'mailBtnTxt'))}
+  const list=[...mailList],mode=mailMode,one=!test&&list.length===1;
+  const btns=[$('mailSendDirect'),$('mailSendTest')],total=test?1:list.length;let sent=0;
   btns.forEach(b=>b.disabled=true);info.textContent='';
   try{
+    const html=mailFancy()?`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0">${mailHtml()}</body></html>`:null,text=mailText();
     let tok=await gmailToken();
     const from=firebase.auth().currentUser.email;
-    if(!test&&!confirm(`לשלוח את המייל "${subj}" ל-${mailList.length} נמענים מהחשבון ${from}?\nכל נמען יקבל אותו בעותק מוסתר (BCC). אי אפשר לבטל אחרי השליחה.`)){info.textContent='השליחה בוטלה.';return}
-    const html=mailFancy()?`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0">${mailHtml()}</body></html>`:null,text=mailText();
-    const groups=test?[[]]:Array.from({length:Math.ceil(mailList.length/DIRECT_GROUP)},(_,i)=>mailList.slice(i*DIRECT_GROUP,(i+1)*DIRECT_GROUP));
+    if(!test&&!confirm(`לשלוח את המייל "${subj}" ${one?'אל '+list[0]:`ל-${total} נמענים`} מהחשבון ${from}?\n${one?'':'כל נמען יקבל אותו בעותק מוסתר (BCC). '}אי אפשר לבטל אחרי השליחה.`)){info.textContent='השליחה בוטלה.';return}
+    const groups=test?[[]]:Array.from({length:Math.ceil(total/DIRECT_GROUP)},(_,i)=>list.slice(i*DIRECT_GROUP,(i+1)*DIRECT_GROUP));
     for(const g of groups){
       info.textContent=test?'שולחת מייל ניסיון…':`שולחת… ${sent} מתוך ${total}`;
-      const raw=mimeRaw({to:from,bcc:g.join(', '),subject:subj,html,text});
+      const raw=mimeRaw({to:one?list[0]:from,bcc:one?'':g.join(', '),subject:subj,html,text});
       try{await gmailSend(raw,tok)}catch(e){if(e.status!==401)throw e;tok=await gmailToken(true);await gmailSend(raw,tok)}
       sent+=test?1:g.length;
     }
-    info.textContent=test?`✓ מייל ניסיון נשלח אל ${from}.`:`✓ המייל נשלח ל-${sent} נמענים. עותק נמצא אצלך ב"דואר יוצא" ב-Gmail.`;
+    info.textContent=test?`✓ מייל ניסיון נשלח אל ${from}.`:`✓ המייל נשלח ${one?'אל '+list[0]:`ל-${sent} נמענים`}. עותק נמצא אצלך ב"דואר יוצא" ב-Gmail.`;
     toast(test?'מייל הניסיון נשלח':'המייל נשלח');
+    // מייל כללי שנשלח: השדות מתרוקנים, כדי שלא יישלח פעמיים בטעות ושהמייל הבא יתחיל נקי
+    if(!test&&mode==='free'){
+      if(mailMode==='free'){for(const k of MAIL_KEYS)$(k).value='';$('mailBtnBox').open=false;parseRcpt();rcptErr();mailTargets();mailPreview()}
+      mailDraft.free={};
+    }
   }catch(e){console.error(e);info.textContent=gmailErr(e)+(!test&&sent?` נשלח כבר ל-${sent} מתוך ${total} נמענים, ושאר הנמענים לא קיבלו.`:'')}
   finally{btns.forEach(b=>b.disabled=false)}
 }
@@ -921,8 +982,8 @@ $('mailGrps').addEventListener('click',async e=>{
   const b=e.target.closest('[data-g]');if(!b)return;
   const g=+b.dataset.g,bcc=mailList.slice(g*MAIL_GROUP,(g+1)*MAIL_GROUP).join(',');
   const fancy=mailFancy();
-  const p=new URLSearchParams({view:'cm',fs:'1',bcc,su:$('mailSubj').value});
-  if(!fancy)p.set('body',$('mailBody').value);
+  const p=new URLSearchParams({view:'cm',fs:'1',[mailList.length===1?'to':'bcc']:bcc,su:$('mailSubj').value});
+  if(!fancy)p.set('body',mailText());
   if(me)p.set('authuser',me);
   const copied=fancy&&await copyMailHtml();
   window.open('https://mail.google.com/mail/?'+p,'_blank','noopener');
