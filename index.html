@@ -155,6 +155,16 @@ dialog input:not([type=checkbox]),dialog textarea,dialog select{min-height:44px;
 #mailDlg .more summary{cursor:pointer;color:var(--mut);font-size:14px;width:max-content}
 #mailDlg .more .grps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 @media (max-width:760px){#mailDlg .mgrid{grid-template-columns:minmax(0,1fr)}#mailDlg .mopts{grid-template-columns:1fr}#mailPrev{max-height:340px}}
+.hbar{display:block;width:100%;min-width:120px;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.hbar em{display:block;height:100%;background:var(--blue)}
+.hbar.low em{background:var(--no)}
+#hDlg{width:min(900px,96vw)}
+#hDlg .hhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+#hDlg .hhead h2{flex:1;margin:0}
+#hDlg .hbody{padding:18px 22px}
+#hDlg h3{margin:18px 0 8px;font-size:17px}
+#hDlg tr.void{color:var(--mut)}#hDlg tr.void .dur{text-decoration:line-through}
+.conn{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;font:13px/1.7 monospace;white-space:pre-wrap;word-break:break-all;text-align:left}
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--navy);padding:20px}
 #login[hidden]{display:none}
 #login .box{background:var(--card);color:var(--ink);border-radius:16px;padding:32px 28px;width:min(380px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
@@ -198,6 +208,7 @@ dialog form{display:block;padding:22px}
     <div class="grp">מודולים</div>
     <a href="#seminars" data-v="seminars">סמינר בקליק <small data-c="seminars">0</small></a>
     <a href="#clients" data-v="clients">לקוחות פעילים <small data-c="clients">0</small></a>
+    <a href="#hours" data-v="hours">שעות הטמעה <small data-c="hours">0</small></a>
     <a href="#demo" data-v="demo">משתמשי דמו <small data-c="demo">0</small></a>
     <a href="#tasks" data-v="tasks">משימות ותזכורות <small data-c="tasks">0</small></a>
     <a href="#payments" data-v="payments">הכנסות <small data-c="payments">0</small></a>
@@ -232,6 +243,7 @@ dialog form{display:block;padding:22px}
     <input type="search" id="q" placeholder="חיפוש" aria-label="חיפוש">
     <button class="btn pri" id="addBtn" type="button">+ חדש</button>
     <button class="btn" id="copyBtn" type="button">העתקה לאקסל</button>
+    <button class="btn" id="hExpBtn" type="button" hidden>דוח שעות לאקסל</button>
     <button class="btn" id="mailBtn" type="button" hidden>✉ מייל לרשימה</button>
   </div>
   <div class="msg" id="msg"></div>
@@ -252,6 +264,10 @@ dialog form{display:block;padding:22px}
       <button class="btn dng" type="button" id="delBtn" hidden>מחיקה</button>
     </div>
   </form>
+</dialog>
+<dialog id="hDlg" aria-labelledby="hTitle">
+  <div class="hhead"><h2 id="hTitle"></h2><button class="btn" type="button" id="hExpOne">ייצוא לאקסל</button><button class="btn" type="button" id="hClose">סגירה</button></div>
+  <div class="hbody" id="hBody"></div>
 </dialog>
 <dialog id="mailDlg">
   <form method="dialog" id="mailFrm">
@@ -360,6 +376,21 @@ clients:{label:'לקוחות פעילים',sub:'סמינרים שהזמינו: �
  sort:byName,
  empty:'אין לקוחות עדיין. סמינר שמזמין מופיע כאן.'},
 
+hours:{label:'שעות הטמעה',sub:'כמה שעות הטמעה נוצלו בכל סמינר, למי ניתנו ומה נעשה בהן. מתעדכן לבד מהמערכת של כל סמינר.',addLabel:'חיבור סמינר',
+ fields:[{k:'name',l:'שם הסמינר',t:'text',req:1,w:1,get dl(){return data.clients.map(c=>c.name).filter(Boolean)}},{k:'notes',l:'הערות',t:'textarea',w:1}],
+ search:['name','notes'],
+ filters:[['all','הכול',()=>1],['run','שעון פועל',r=>hoursOf(r.id).running,'ord'],['low','נותרה שעה או פחות',r=>{const h=hoursOf(r.id);return h.at&&h.left<=3600},'dec'],['off','לא מתעדכנים',r=>{const h=hoursOf(r.id);return !h.at||h.stale}]],
+ stats:rs=>{const hs=rs.map(r=>hoursOf(r.id)).filter(h=>h.at);return[[fmtDur(hs.reduce((a,h)=>a+h.used,0)),'שעות שנוצלו בסך הכול'],[hs.filter(h=>h.running).length,'שעונים פועלים עכשיו'],[hs.filter(h=>h.left<=3600).length,'נותרה שעה או פחות']]},
+ home:rs=>`${rs.length} סמינרים מחוברים`,
+ cols:[{h:'סמינר',f:r=>`<div class="nm">${esc(r.name)}</div>${r.notes?`<span class="d">${esc(r.notes)}</span>`:''}`},
+  {h:'נוצלו',f:r=>{const h=hoursOf(r.id);return h.at?`${fmtDur(h.used)} מתוך ${fmtDur(h.total)}${hoursBar(h)}`:''}},
+  {h:'נותרו',f:r=>{const h=hoursOf(r.id);return h.at?`<span class="${h.left<=3600?'bad':''}">${fmtDur(h.left)}</span>`:''}},
+  {h:'עכשיו',f:r=>{const h=hoursOf(r.id);return h.active?badge(h.running?'שעון פועל':'שעון מושהה',h.running?'ok':'new')+`<span class="d">${esc(h.active.recipient)}</span>`:''}},
+  {h:'עדכון אחרון',f:r=>{const h=hoursOf(r.id);return h.at?`<span class="${h.stale?'bad':''}">${fmtDT(h.at)}</span>${h.stale?'<span class="d bad">לא מתעדכן</span>':''}`:badge('עוד לא התקבל עדכון','new')}},
+  {h:'פירוט',f:r=>hoursOf(r.id).at?'<button type="button" class="btn hd">למי ומה נעשה</button>':''}],
+ sort:byName,
+ empty:'עוד אין סמינרים מחוברים. לחצי על "חיבור סמינר" כדי לקבל את פרטי החיבור.'},
+
 demo:{label:'משתמשי דמו',sub:'מעקב אחרי גישות הדמו שנתנו: מי קיבלה, מתי זה נגמר, ומי הפכה ללקוח. לא שומרים כאן סיסמאות.',addLabel:'דמו חדש',
  fields:[{k:'name',l:'שם',t:'text',req:1,w:1},{k:'seminar',l:'סמינר',t:'text'},{k:'email',l:'מייל',t:'email',ltr:1},{k:'startDate',l:'התחלה',t:'date'},{k:'endDate',l:'סיום',t:'date'},{k:'status',l:'סטטוס',t:'select',o:[['active','פעיל'],['ended','הסתיים'],['converted','הפך ללקוח']]},{k:'notes',l:'הערות',t:'textarea',w:1}],
  defaults:()=>({startDate:today(),endDate:addDays(today(),7),status:'active'}),
@@ -444,7 +475,53 @@ const BIZ={name:'',phone:'',email:'',id:''};
 const SW=[{match:'סמינר בקליק',re:/סמינר\s*ב?\s*(קליק|click)/i,logo:'seminar-click-light.svg',color:'#0d9488'}];
 const promoUse=p=>data.quotes.filter(q=>(q.promos||[]).includes(p.id)).length;
 const activePromos=()=>data.promos.filter(p=>p.active&&!late(p.validUntil)&&(!p.limit||promoUse(p)<p.limit)).map(p=>[p.id,p.name+(p.value?' ('+p.value+')':'')]);
-const data={seminars:[],clients:[],demo:[],tasks:[],payments:[],promos:[],quotes:[]},loaded={},fst={};
+// שעות הטמעה: המערכת של כל סמינר כותבת תמונת מצב מלאה אל hoursSync/{מפתח}, והמפתח הוא המזהה של הרשומה ב-hours.
+// התוכן מגיע מבחוץ, ולכן כל ערך עובר כאן המרה, ובתצוגה עובר esc.
+const HOURS_URL='https://firestore.googleapis.com/v1/projects/'+(window.FIREBASE_CONFIG?.projectId||'')+'/databases/(default)/documents:commit';
+let sync={};
+const fmtDur=s=>{const m=Math.round(Math.abs(s)/60);return(s<0&&m?'-':'')+Math.floor(m/60)+':'+pad(m%60)};
+const numOf=v=>Number.isFinite(Number(v))?Number(v):0;
+function parseSync(d){
+  let p;try{p=JSON.parse(d.payload)}catch{}
+  if(!p||typeof p!=='object')p={};
+  const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
+  const day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+  const ses=x=>({date:day(x.session_date),recipient:String(x.recipient??''),summary:String(x.summary??''),seconds:numOf(x.seconds),status:x.status==='void'?'void':x.status==='active'?'active':'done',running:x.running===true,by:String(x.created_by??''),why:String(x.void_reason??'')});
+  return{at:d.receivedAt?.toMillis?.()||0,total:numOf(p.total_seconds),used:numOf(p.used_seconds),included:numOf(p.included_hours),
+    active:p.active&&typeof p.active==='object'?ses(p.active):null,sessions:list(p.sessions).map(ses),
+    purchases:list(p.purchases).map(x=>({at:String(x.created_at??''),hours:numOf(x.hours),note:String(x.note??''),why:String(x.void_reason??'')}))};
+}
+// בין עדכון לעדכון שעון פועל ממשיך להתקדם על המסך. כשהעדכונים מפסיקים הוא נעצר במקום לנחש.
+function hoursOf(id){
+  const h=sync[id];if(!h||!h.at)return{at:0};
+  const on=!!h.active?.running,gap=Math.max(0,Date.now()-h.at),stale=gap>(on?15:180)*60000,extra=on&&!stale?gap/1000:0;
+  return{...h,stale,running:on&&!stale,active:h.active&&{...h.active,seconds:h.active.seconds+extra},used:h.used+extra,left:h.total-h.used-extra};
+}
+const hoursBar=h=>`<span class="hbar${h.left<=3600?' low':''}"><em style="width:${h.total>0?Math.min(100,Math.max(0,h.used/h.total*100)):100}%"></em></span>`;
+const hoursState=x=>x.status==='void'?'בוטל'+(x.why?': '+x.why:''):x.status==='active'?(x.running?'שעון פועל':'שעון מושהה'):'בוצע';
+const hoursRows=h=>[...(h.active?[h.active]:[]),...(h.sessions||[])];
+let hOpen=null;
+function renderHours(){
+  const r=hOpen&&data.hours.find(x=>x.id===hOpen);if(!r){if($('hDlg').open)$('hDlg').close();return}
+  const h=hoursOf(r.id),rows=hoursRows(h);
+  $('hTitle').textContent='שעות הטמעה: '+r.name;
+  if(!h.at){$('hBody').innerHTML='<p class="msg">עוד לא התקבל עדכון מהסמינר.</p>';return}
+  $('hBody').innerHTML=`<div class="stats">${[[fmtDur(h.used),'נוצלו'],[fmtDur(h.total),'סך הכול'],[fmtDur(h.left),'נותרו']].map(([v,t])=>`<div class="stat"><b>${v}</b><span>${t}</span></div>`).join('')}</div>${hoursBar(h)}
+  <p class="msg${h.stale?' bad':''}">עדכון אחרון: ${fmtDT(h.at)}${h.stale?'. הסמינר לא מתעדכן כרגע':''}</p>
+  <h3>למי ניתנו השעות ומה נעשה</h3>${rows.length?`<div class="scroll"><table><thead><tr><th>תאריך</th><th>למי</th><th>מה נעשה</th><th>משך</th><th>מצב</th></tr></thead><tbody>${rows.map(x=>`<tr class="${x.status}"><td>${fmtD(x.date)}</td><td>${esc(x.recipient)}</td><td style="white-space:pre-wrap">${esc(x.summary)}</td><td class="dur">${fmtDur(x.seconds)}</td><td>${esc(hoursState(x))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="msg">עוד לא נרשמו שעות.</p>'}
+  <h3>שעות שנרכשו</h3><p class="msg">${h.included} שעות כלולות במערכת.</p>${h.purchases.length?`<div class="scroll"><table><thead><tr><th>תאריך</th><th>שעות</th><th>הערה</th><th>מצב</th></tr></thead><tbody>${h.purchases.map(x=>`<tr class="${x.why?'void':''}"><td>${fmtDT(x.at)}</td><td class="dur">${x.hours}</td><td>${esc(x.note)}</td><td>${x.why?esc('בוטל: '+x.why):'נוסף'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="msg">לא נרכשו שעות נוספות.</p>'}`;
+}
+// גרש לפני = + - @ מונע מאקסל להריץ טקסט שהגיע מבחוץ כנוסחה
+const csvCell=v=>{let t=String(v??'');if(typeof v!=='number'&&/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+function exportHours(rs){
+  const hr=s=>Math.round(s/36)/100,out=[['סמינר','תאריך','למי','מה נעשה','שעות','מצב','נרשם על ידי']];
+  for(const r of rs)for(const x of hoursRows(hoursOf(r.id)))out.push([r.name,fmtD(x.date),x.recipient,x.summary,hr(x.seconds),hoursState(x),x.by]);
+  out.push([],['סיכום','סך הכול שעות','נוצלו','נותרו','עדכון אחרון']);
+  for(const r of rs){const h=hoursOf(r.id);out.push(h.at?[r.name,hr(h.total),hr(h.used),hr(h.left),fmtDT(h.at)]:[r.name,'','','','עוד לא התקבל עדכון'])}
+  const u=URL.createObjectURL(new Blob(['\ufeff'+out.map(a=>a.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download='hours-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+const data={seminars:[],clients:[],hours:[],demo:[],tasks:[],payments:[],promos:[],quotes:[]},loaded={},fst={};
 const st=c=>fst[c]||(fst[c]={f:'all',q:''});
 const ROUTES=Object.keys(M);
 let cur='home',db=null,ed=null,pending=null,me='';
@@ -492,6 +569,7 @@ function renderMod(){
   const m=M[cur],s=st(cur),rs=data[cur];
   $('mLogo').innerHTML=cur==='seminars'?BRAND:'';
   $('mTitle').classList.toggle('vh',cur==='seminars');
+  $('hExpBtn').hidden=cur!=='hours';
   $('mailBtn').hidden=!m.fields.some(f=>f.k==='email');
   $('mTitle').textContent=m.label;$('mSub').textContent=m.sub;$('addBtn').textContent='+ '+m.addLabel;$('q').value=s.q;
   if(!loaded[cur]){$('mStats').innerHTML='';$('mFilters').innerHTML='';$('list').innerHTML='';$('msg').textContent='טוען נתונים…';return}
@@ -518,6 +596,7 @@ $('mFilters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');
 $('q').addEventListener('input',e=>{st(cur).q=e.target.value;renderList()});
 $('list').addEventListener('click',e=>{
   const p=e.target.closest('.pr');if(p){printQuote(p.closest('tr').dataset.id);return}
+  const h=e.target.closest('.hd');if(h){hOpen=h.closest('tr').dataset.id;renderHours();$('hDlg').showModal();return}
   const b=e.target.closest('.ed');if(b)openDlg(cur,b.closest('tr').dataset.id);
 });
 const VAT=0.18,MCPLOGO='logo.webp';
@@ -609,6 +688,10 @@ function renderExtra(){
     <div class="logadd"><select id="logKind" aria-label="סוג הפנייה">${Object.entries(LOGKIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select><textarea id="logText" rows="2" aria-label="מה נאמר" placeholder="מה נאמר, מה סוכם"></textarea><button type="button" class="btn" data-act="log">הוספה ליומן</button></div>
     <div id="logList"></div></section>`;
   if(id&&(col==='seminars'||col==='clients'))h+=`<div class="dlgx"><button type="button" class="btn" data-act="quote">הצעת מחיר ללקוח הזה</button></div>`;
+  if(col==='hours')h+=id?`<section class="log"><h3>פרטי החיבור</h3><p class="msg">את שתי השורות האלה מוסיפים לקובץ ‎.env שבתיקיית backend בשרת של הסמינר הזה, ואז מפעילים את השרת מחדש. הן סודיות ושייכות רק לסמינר הזה.</p>
+    <pre class="conn" id="connTxt" dir="ltr">IMPLEMENTATION_SYNC_URL=${esc(HOURS_URL)}
+IMPLEMENTATION_SYNC_KEY=${esc(id)}</pre><button type="button" class="btn" data-act="conn">העתקת פרטי החיבור</button><p class="msg">מחיקת הסמינר מהרשימה מנתקת אותו ומוחקת מכאן את השעות שהתקבלו. במערכת של הסמינר הן נשארות.</p></section>`
+    :'<p class="msg">אחרי השמירה יופיעו כאן פרטי החיבור של הסמינר.</p>';
   $('dextra').innerHTML=h;
   renderLogList();
 }
@@ -623,6 +706,7 @@ function renderLogList(){
 $('dextra').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||!ed)return;
   const act=b.dataset.act,FV=window.firebase?.firestore?.FieldValue;
+  if(act==='conn'){try{await navigator.clipboard.writeText($('connTxt').textContent);toast('פרטי החיבור הועתקו')}catch{toast('ההעתקה נחסמה בדפדפן')}return}
   if(act==='log'){
     const text=$('logText').value.trim();if(!text){$('logText').focus();return}
     const x={at:new Date().toISOString(),by:me,kind:$('logKind').value,text};
@@ -651,6 +735,7 @@ $('dextra').addEventListener('click',async e=>{
 
 // אחרי שמירה: סמינר שסומן "הזמינו" מציע לפתוח כרטיס לקוח עם הפרטים שכבר קיימים
 function afterSave(col,id,d,before){
+  if(col==='hours'&&!before.id){openDlg('hours',id);return}
   if(col!=='seminars'||!d.ordered||before.ordered)return;
   if(data.clients.some(c=>c.seminarId===id||norm(c.name)===norm(d.name))){toast('הסמינר כבר מופיע ברשימת הלקוחות');return}
   if(!confirm(`"${d.name}" הזמינו. לפתוח להם כרטיס לקוח עם הפרטים שכבר רשומים?`))return;
@@ -686,6 +771,11 @@ async function autoBill(){
   if(n)toast(n===1?'נוצר תשלום חודשי ממתין אחד':`נוצרו ${n} תשלומים חודשיים ממתינים`);
 }
 $('addBtn').onclick=()=>openDlg(cur);
+$('hExpBtn').onclick=()=>{if(loaded.hours)exportHours(visible())};
+$('hExpOne').onclick=()=>exportHours(data.hours.filter(r=>r.id===hOpen));
+$('hClose').onclick=()=>$('hDlg').close();
+$('hDlg').addEventListener('close',()=>{hOpen=null});
+setInterval(()=>{if(!Object.values(sync).some(h=>h.active?.running))return;if(cur==='hours'&&!$('list').contains(document.activeElement))renderList();if(hOpen)renderHours()},30000);
 $('qPrint').onclick=()=>window.print();
 $('qClose').onclick=()=>$('qDlg').close();
 $('cancelBtn').onclick=()=>$('dlg').close();
@@ -709,7 +799,10 @@ $('delBtn').onclick=async()=>{
   const b=$('delBtn');
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='ללחוץ שוב למחיקה סופית';return}
   if(!db){toast('המחיקה לא זמינה כרגע');return}
-  try{await withTimeout(db.collection(ed.col).doc(ed.id).delete());ed=null;$('dlg').close();toast('נמחק')}
+  try{
+    const w=db.batch();w.delete(db.collection(ed.col).doc(ed.id));
+    if(ed.col==='hours')w.delete(db.collection('hoursSync').doc(ed.id));
+    await withTimeout(w.commit());ed=null;$('dlg').close();toast('נמחק')}
   catch(e){console.error(e);toast('המחיקה נכשלה')}
 };
 
@@ -878,7 +971,7 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_
   firebase.initializeApp(FIREBASE_CONFIG);
   const auth=firebase.auth(),store=firebase.firestore();
   let unsubs=[];
-  const stopListening=()=>{unsubs.forEach(u=>u());unsubs=[];db=null;for(const k of ROUTES){data[k]=[];loaded[k]=false}};
+  const stopListening=()=>{unsubs.forEach(u=>u());unsubs=[];db=null;sync={};for(const k of ROUTES){data[k]=[];loaded[k]=false}};
   $('loginBtn').onclick=async()=>{
     $('loginErr').textContent='';
     try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
@@ -894,7 +987,7 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_
   auth.onAuthStateChanged(user=>{
     stopListening();
     $('login').hidden=!!user;$('who').hidden=!user;
-    if(!user){if($('dlg').open)$('dlg').close();renderNav();route();return}
+    if(!user){for(const d of['dlg','hDlg'])if($(d).open)$(d).close();renderNav();route();return}
     $('whoMail').textContent=me=user.email||'';
     db=store;
     for(const col of ROUTES){
@@ -903,13 +996,21 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_
         renderNav();
         if(cur==='home')renderHome();else if(cur===col)renderMod();
         if($('dlg').open&&ed&&ed.col===col)renderLogList();
+        if(col==='hours'&&hOpen)renderHours();
         if(col==='clients'||col==='payments')autoBill();
       },err=>{
         console.error(err);
+        // חוקי האבטחה של המודול הזה עוד לא הועלו: שאר המערכת ממשיכה לעבוד
+        if(col==='hours'){if(cur==='hours')$('msg').textContent='המודול עוד לא הופעל בשרת. צריך להעלות את חוקי האבטחה: firebase deploy --only firestore:rules';return}
         if(err.code==='permission-denied'){stopListening();auth.signOut();$('loginErr').textContent='לחשבון '+(user.email||'')+' אין הרשאה למערכת.'}
         else $('msg').textContent='שגיאה בטעינת הנתונים.';
       }));
     }
+    unsubs.push(store.collection('hoursSync').onSnapshot(s=>{
+      sync=Object.fromEntries(s.docs.map(x=>[x.id,parseSync(x.data())]));
+      if(cur==='hours')renderMod();
+      if(hOpen)renderHours();
+    },err=>console.error(err)));
   });
 }
 }
